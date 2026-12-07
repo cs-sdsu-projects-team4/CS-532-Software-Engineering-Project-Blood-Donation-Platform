@@ -22,6 +22,11 @@ const navItems: NavItem[] = [
     roles: ["clinic_employee", "clinic_admin"],
   },
   {
+    to: "/appointments",
+    label: "Appointments",
+    roles: ["clinic_employee", "clinic_admin"],
+  },
+  {
     to: "/admin/clinics",
     label: "Clinics",
     roles: ["system_admin"],
