@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import type { ActivityLog } from "../types/activity";
 import type {
   Clinic,
   ClinicMember,
@@ -38,4 +39,10 @@ export function createClinicMember(
     method: "POST",
     body: input,
   });
+}
+
+/** GET /admin/activity — recent audit-log entries, newest first (system_admin). */
+export function listActivity(limit?: number): Promise<ActivityLog[]> {
+  const query = limit ? `?limit=${limit}` : "";
+  return apiFetch<ActivityLog[]>(`/v1/admin/activity${query}`);
 }
