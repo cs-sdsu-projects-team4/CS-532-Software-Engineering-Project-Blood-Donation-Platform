@@ -31,6 +31,11 @@ const navItems: NavItem[] = [
     label: "Clinics",
     roles: ["system_admin"],
   },
+  {
+    to: "/admin/activity",
+    label: "Activity",
+    roles: ["system_admin"],
+  },
 ];
 
 /** "clinic_admin" -> "Clinic admin" for display. */
@@ -55,11 +60,15 @@ export default function RootLayout() {
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900">
       <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center gap-6 px-6 py-4">
-          <span className="text-lg font-semibold text-red-700">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
+          <NavLink
+            to="/"
+            className="text-lg font-semibold text-red-700"
+            aria-label="Blood Donation — dashboard"
+          >
             Blood Donation
-          </span>
-          <nav className="flex gap-4 text-sm">
+          </NavLink>
+          <nav aria-label="Primary" className="flex flex-wrap gap-4 text-sm">
             {visibleItems.map((item) => (
               <NavLink
                 key={item.to}

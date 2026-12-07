@@ -10,6 +10,7 @@ import AppointmentsPage from "./pages/AppointmentsPage.tsx";
 import ClinicsPage from "./pages/ClinicsPage.tsx";
 import NewClinicPage from "./pages/NewClinicPage.tsx";
 import ClinicDetailPage from "./pages/ClinicDetailPage.tsx";
+import ActivityPage from "./pages/ActivityPage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
 
 export default function App() {
@@ -27,6 +28,7 @@ export default function App() {
             <Route path="admin/clinics" element={<ClinicsPage />} />
             <Route path="admin/clinics/new" element={<NewClinicPage />} />
             <Route path="admin/clinics/:id" element={<ClinicDetailPage />} />
+            <Route path="admin/activity" element={<ActivityPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
