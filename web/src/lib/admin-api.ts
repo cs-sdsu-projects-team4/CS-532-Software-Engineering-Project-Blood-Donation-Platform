@@ -1,0 +1,41 @@
+import { apiFetch } from "./api";
+import type {
+  Clinic,
+  ClinicMember,
+  CreateClinicInput,
+  CreateMemberInput,
+} from "../types/clinic";
+
+/** GET /admin/clinics — all clinics (system_admin). */
+export function listClinics(): Promise<Clinic[]> {
+  return apiFetch<Clinic[]>("/v1/admin/clinics");
+}
+
+/** GET /admin/clinics/{id} — one clinic (system_admin). */
+export function getClinic(id: number): Promise<Clinic> {
+  return apiFetch<Clinic>(`/v1/admin/clinics/${id}`);
+}
+
+/** POST /admin/clinics — provision a new clinic (system_admin). */
+export function createClinic(input: CreateClinicInput): Promise<Clinic> {
+  return apiFetch<Clinic>("/v1/admin/clinics", {
+    method: "POST",
+    body: input,
+  });
+}
+
+/** GET /admin/clinics/{id}/members — a clinic's staff (system_admin). */
+export function listClinicMembers(clinicId: number): Promise<ClinicMember[]> {
+  return apiFetch<ClinicMember[]>(`/v1/admin/clinics/${clinicId}/members`);
+}
+
+/** POST /admin/clinics/{id}/members — provision a staff account (system_admin). */
+export function createClinicMember(
+  clinicId: number,
+  input: CreateMemberInput,
+): Promise<ClinicMember> {
+  return apiFetch<ClinicMember>(`/v1/admin/clinics/${clinicId}/members`, {
+    method: "POST",
+    body: input,
+  });
+}
