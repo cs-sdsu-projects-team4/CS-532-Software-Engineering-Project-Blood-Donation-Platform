@@ -6,6 +6,9 @@ import LoginPage from "./pages/LoginPage.tsx";
 import RequestsPage from "./pages/RequestsPage.tsx";
 import NewRequestPage from "./pages/NewRequestPage.tsx";
 import RequestDetailPage from "./pages/RequestDetailPage.tsx";
+import ClinicsPage from "./pages/ClinicsPage.tsx";
+import NewClinicPage from "./pages/NewClinicPage.tsx";
+import ClinicDetailPage from "./pages/ClinicDetailPage.tsx";
 import NotFoundPage from "./pages/NotFoundPage.tsx";
 
 export default function App() {
@@ -19,6 +22,9 @@ export default function App() {
             <Route path="requests" element={<RequestsPage />} />
             <Route path="requests/new" element={<NewRequestPage />} />
             <Route path="requests/:id" element={<RequestDetailPage />} />
+            <Route path="admin/clinics" element={<ClinicsPage />} />
+            <Route path="admin/clinics/new" element={<NewClinicPage />} />
+            <Route path="admin/clinics/:id" element={<ClinicDetailPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>
