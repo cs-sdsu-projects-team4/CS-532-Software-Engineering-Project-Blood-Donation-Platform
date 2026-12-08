@@ -207,6 +207,14 @@ type Appointment struct {
 	Status      AppointmentStatus  `json:"status"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	SlotID      pgtype.Int8        `json:"slot_id"`
+}
+
+type AppointmentSlot struct {
+	ID        int64              `json:"id"`
+	ClinicID  int64              `json:"clinic_id"`
+	StartsAt  pgtype.Timestamptz `json:"starts_at"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type BloodRequest struct {

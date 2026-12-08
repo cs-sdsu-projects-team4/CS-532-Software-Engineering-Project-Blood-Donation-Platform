@@ -74,3 +74,48 @@ UPDATE donor_matches
 SET status = @status, responded_at = now()
 WHERE id = @id AND donor_user_id = @donor_user_id AND status = 'notified'
 RETURNING id, request_id, donor_user_id, distance_m, status, notified_at, responded_at, created_at;
+
+-- name: ListOpenRequestsForDonor :many
+-- Approved requests a donor is eligible for but not yet matched to, so donors
+-- who registered after approval still see open opportunities (#10). Blood
+-- compatibility is applied in Go (domain matrix); distance_m helps sort.
+SELECT r.id, r.blood_type, r.urgency, r.needed_by, r.radius_m, r.clinic_id,
+    c.name AS clinic_name, dp.blood_type AS donor_blood_type,
+    ST_Distance(dp.location, r.location)::float8 AS distance_m
+FROM blood_requests r
+JOIN clinics c ON c.id = r.clinic_id
+JOIN donor_profiles dp ON dp.user_id = @donor_user_id
+LEFT JOIN LATERAL (
+    SELECT sr.has_flags FROM screening_responses sr
+    WHERE sr.donor_user_id = dp.user_id
+    ORDER BY sr.submitted_at DESC LIMIT 1
+) s ON TRUE
+WHERE r.status = 'approved' AND r.location IS NOT NULL
+    AND dp.is_available AND dp.is_age_eligible AND dp.location IS NOT NULL
+    AND ST_DWithin(dp.location, r.location, r.radius_m)
+    AND (s.has_flags IS NULL OR s.has_flags = FALSE)
+    AND NOT EXISTS (
+        SELECT 1 FROM donor_matches dm
+        WHERE dm.request_id = r.id AND dm.donor_user_id = @donor_user_id
+    )
+ORDER BY distance_m NULLS LAST;
+
+-- name: CreateDonorMatchResponse :one
+-- Donor responds to an OPEN request (#10): records a match in the given state,
+-- but only if the donor is still eligible and within radius. Blood compatibility
+-- is verified in Go before calling. ON CONFLICT keeps one match per request.
+INSERT INTO donor_matches (request_id, donor_user_id, distance_m, status, responded_at)
+SELECT r.id, dp.user_id, ST_Distance(dp.location, r.location), @status::match_status, now()
+FROM blood_requests r
+JOIN donor_profiles dp ON dp.user_id = @donor_user_id
+LEFT JOIN LATERAL (
+    SELECT sr.has_flags FROM screening_responses sr
+    WHERE sr.donor_user_id = dp.user_id
+    ORDER BY sr.submitted_at DESC LIMIT 1
+) s ON TRUE
+WHERE r.id = @request_id AND r.status = 'approved' AND r.location IS NOT NULL
+    AND dp.is_available AND dp.is_age_eligible AND dp.location IS NOT NULL
+    AND ST_DWithin(dp.location, r.location, r.radius_m)
+    AND (s.has_flags IS NULL OR s.has_flags = FALSE)
+ON CONFLICT (request_id, donor_user_id) DO NOTHING
+RETURNING id, request_id, donor_user_id, distance_m, status, notified_at, responded_at, created_at;

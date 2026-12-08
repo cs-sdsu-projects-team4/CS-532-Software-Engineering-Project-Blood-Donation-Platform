@@ -4,24 +4,24 @@
 -- surfaces a unique-violation the handler maps to 409 Conflict.
 
 -- name: CreateAppointment :one
-INSERT INTO appointments (request_id, donor_user_id, clinic_id, scheduled_at)
-VALUES (@request_id, @donor_user_id, @clinic_id, @scheduled_at)
-RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at;
+INSERT INTO appointments (request_id, donor_user_id, clinic_id, scheduled_at, slot_id)
+VALUES (@request_id, @donor_user_id, @clinic_id, @scheduled_at, sqlc.narg('slot_id'))
+RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id;
 
 -- name: GetAppointment :one
-SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at
+SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
 FROM appointments
 WHERE id = @id;
 
 -- name: ListAppointmentsForDonor :many
-SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at
+SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
 FROM appointments
 WHERE donor_user_id = @donor_user_id
 ORDER BY scheduled_at
 LIMIT @row_limit OFFSET @row_offset;
 
 -- name: ListAppointmentsForClinic :many
-SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at
+SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
 FROM appointments
 WHERE clinic_id = @clinic_id
 ORDER BY scheduled_at
@@ -33,7 +33,7 @@ LIMIT @row_limit OFFSET @row_offset;
 UPDATE appointments
 SET status = @status, updated_at = now()
 WHERE id = @id
-RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at;
+RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id;
 
 -- name: DonorHasScheduledAppointment :one
 -- A donor may hold at most one upcoming appointment at a time (FR-11 / rule:

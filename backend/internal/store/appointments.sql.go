@@ -13,9 +13,9 @@ import (
 
 const createAppointment = `-- name: CreateAppointment :one
 
-INSERT INTO appointments (request_id, donor_user_id, clinic_id, scheduled_at)
-VALUES ($1, $2, $3, $4)
-RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at
+INSERT INTO appointments (request_id, donor_user_id, clinic_id, scheduled_at, slot_id)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
 `
 
 type CreateAppointmentParams struct {
@@ -23,6 +23,7 @@ type CreateAppointmentParams struct {
 	DonorUserID int64              `json:"donor_user_id"`
 	ClinicID    int64              `json:"clinic_id"`
 	ScheduledAt pgtype.Timestamptz `json:"scheduled_at"`
+	SlotID      pgtype.Int8        `json:"slot_id"`
 }
 
 // Explicit SQL for appointments (FR-11). The partial unique indexes on
@@ -35,6 +36,7 @@ func (q *Queries) CreateAppointment(ctx context.Context, arg CreateAppointmentPa
 		arg.DonorUserID,
 		arg.ClinicID,
 		arg.ScheduledAt,
+		arg.SlotID,
 	)
 	var i Appointment
 	err := row.Scan(
@@ -46,6 +48,7 @@ func (q *Queries) CreateAppointment(ctx context.Context, arg CreateAppointmentPa
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SlotID,
 	)
 	return i, err
 }
@@ -67,7 +70,7 @@ func (q *Queries) DonorHasScheduledAppointment(ctx context.Context, donorUserID 
 }
 
 const getAppointment = `-- name: GetAppointment :one
-SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at
+SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
 FROM appointments
 WHERE id = $1
 `
@@ -84,12 +87,13 @@ func (q *Queries) GetAppointment(ctx context.Context, id int64) (Appointment, er
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SlotID,
 	)
 	return i, err
 }
 
 const listAppointmentsForClinic = `-- name: ListAppointmentsForClinic :many
-SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at
+SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
 FROM appointments
 WHERE clinic_id = $1
 ORDER BY scheduled_at
@@ -120,6 +124,7 @@ func (q *Queries) ListAppointmentsForClinic(ctx context.Context, arg ListAppoint
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SlotID,
 		); err != nil {
 			return nil, err
 		}
@@ -132,7 +137,7 @@ func (q *Queries) ListAppointmentsForClinic(ctx context.Context, arg ListAppoint
 }
 
 const listAppointmentsForDonor = `-- name: ListAppointmentsForDonor :many
-SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at
+SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
 FROM appointments
 WHERE donor_user_id = $1
 ORDER BY scheduled_at
@@ -163,6 +168,7 @@ func (q *Queries) ListAppointmentsForDonor(ctx context.Context, arg ListAppointm
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SlotID,
 		); err != nil {
 			return nil, err
 		}
@@ -178,7 +184,7 @@ const setAppointmentStatus = `-- name: SetAppointmentStatus :one
 UPDATE appointments
 SET status = $1, updated_at = now()
 WHERE id = $2
-RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at
+RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
 `
 
 type SetAppointmentStatusParams struct {
@@ -200,6 +206,7 @@ func (q *Queries) SetAppointmentStatus(ctx context.Context, arg SetAppointmentSt
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SlotID,
 	)
 	return i, err
 }
