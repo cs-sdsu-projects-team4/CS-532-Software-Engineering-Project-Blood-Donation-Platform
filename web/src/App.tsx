@@ -15,6 +15,7 @@ import NewRequestPage from "./pages/NewRequestPage.tsx";
 import RequestDetailPage from "./pages/RequestDetailPage.tsx";
 import EditRequestPage from "./pages/EditRequestPage.tsx";
 import AppointmentsPage from "./pages/AppointmentsPage.tsx";
+import ClinicSlotsPage from "./pages/ClinicSlotsPage.tsx";
 import ClinicsPage from "./pages/ClinicsPage.tsx";
 import NewClinicPage from "./pages/NewClinicPage.tsx";
 import EditClinicPage from "./pages/EditClinicPage.tsx";
@@ -55,6 +56,7 @@ export default function App() {
               <Route path="requests/:id" element={<RequestDetailPage />} />
               <Route path="requests/:id/edit" element={<EditRequestPage />} />
               <Route path="appointments" element={<AppointmentsPage />} />
+              <Route path="slots" element={<ClinicSlotsPage />} />
             </Route>
 
             {/* System admin only */}

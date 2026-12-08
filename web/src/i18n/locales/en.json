@@ -22,6 +22,7 @@
     "dashboard": "Dashboard",
     "requests": "Requests",
     "appointments": "Appointments",
+    "slots": "Slots",
     "clinics": "Clinics",
     "activity": "Activity",
     "menu": "Menu",
@@ -108,7 +109,29 @@
     "decline": "Decline",
     "book": "Book appointment",
     "bookTitle": "Choose an appointment time",
-    "slot": "Appointment time"
+    "slot": "Appointment time",
+    "pickSlot": "Select a time…",
+    "noSlots": "This clinic hasn't published any open times yet. Check back soon.",
+    "openTitle": "Open requests near you",
+    "openSubtitle": "Approved requests you're eligible for. Accept to book a time.",
+    "openEmpty": "No open requests match your blood type and location right now."
+  },
+  "slots": {
+    "title": "Appointment slots",
+    "subtitle": "Publish the times donors can book. Booked slots can't be deleted.",
+    "addTitle": "Add a slot",
+    "add": "Add slot",
+    "adding": "Adding…",
+    "empty": "No slots yet. Add times donors can book.",
+    "open": "Open",
+    "booked": "Booked",
+    "deleteTitle": "Delete this slot?",
+    "deleteBody": "The slot will no longer be bookable.",
+    "col": {
+      "time": "Time",
+      "status": "Status",
+      "actions": "Actions"
+    }
   },
   "donorAppointments": {
     "title": "My appointments",

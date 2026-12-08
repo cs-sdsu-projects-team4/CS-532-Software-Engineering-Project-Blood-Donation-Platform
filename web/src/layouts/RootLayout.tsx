@@ -5,6 +5,7 @@ import {
   Building2,
   Calendar,
   ClipboardList,
+  Clock,
   Droplet,
   HeartPulse,
   LayoutDashboard,
@@ -73,6 +74,12 @@ const navItems: NavItem[] = [
     to: "/appointments",
     labelKey: "nav.appointments",
     icon: Calendar,
+    roles: ["clinic_employee", "clinic_admin"],
+  },
+  {
+    to: "/slots",
+    labelKey: "nav.slots",
+    icon: Clock,
     roles: ["clinic_employee", "clinic_admin"],
   },
   {

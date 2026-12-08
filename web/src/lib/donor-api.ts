@@ -4,6 +4,7 @@ import type {
   DonorMatch,
   DonorProfile,
   MatchDecision,
+  OpenRequest,
   ScreeningQuestion,
   ScreeningResult,
   UpdateProfileInput,
@@ -63,14 +64,30 @@ export function respondToMatch(
   });
 }
 
-/** POST /donor/matches/{id}/appointment — book a slot (requires accepted). */
+/** POST /donor/matches/{id}/appointment — book one of the clinic's open slots. */
 export function bookAppointment(
   matchId: number,
-  scheduledAt: string,
+  slotId: number,
 ): Promise<Appointment> {
   return apiFetch<Appointment>(`/v1/donor/matches/${matchId}/appointment`, {
     method: "POST",
-    body: { scheduled_at: scheduledAt },
+    body: { slot_id: slotId },
+  });
+}
+
+/** GET /donor/open-requests — eligible approved requests not yet matched (#10). */
+export function listOpenRequests(): Promise<OpenRequest[]> {
+  return apiFetch<OpenRequest[]>("/v1/donor/open-requests");
+}
+
+/** POST /donor/open-requests/{id}/respond — accept/decline an open request. */
+export function respondToOpenRequest(
+  requestId: number,
+  decision: MatchDecision,
+): Promise<void> {
+  return apiFetch<void>(`/v1/donor/open-requests/${requestId}/respond`, {
+    method: "POST",
+    body: { decision },
   });
 }
 
