@@ -6,7 +6,10 @@
     "back": "Back",
     "none": "—",
     "signOut": "Sign out",
-    "language": "Language"
+    "language": "Language",
+    "edit": "Edit",
+    "delete": "Delete",
+    "actionFailed": "Action failed"
   },
   "brand": "Blood Donation",
   "nav": {
@@ -103,6 +106,12 @@
     "approveMatch": "Approve & match",
     "markFulfilled": "Mark fulfilled",
     "cancelRequest": "Cancel request",
+    "approveTitle": "Approve and notify donors?",
+    "approveBody": "This publishes the request and notifies matched donors. It cannot be unpublished.",
+    "fulfillTitle": "Mark this request fulfilled?",
+    "fulfillBody": "The request will be closed as fulfilled.",
+    "cancelTitle": "Cancel this request?",
+    "cancelBody": "The request will be cancelled and no longer matched to donors.",
     "approvedResult_one": "Approved — {{count}} donor matched.",
     "approvedResult_other": "Approved — {{count}} donors matched.",
     "fulfilledMsg": "Request marked fulfilled.",
@@ -188,12 +197,28 @@
     "created": "Created",
     "staff": "Staff",
     "staffEmpty": "No staff accounts yet for this clinic.",
+    "deleteTitle": "Delete clinic?",
+    "deleteBody": "{{name}} will be removed from the directory. Its past requests and history are kept.",
+    "removeStaff": "Remove",
+    "removeTitle": "Remove staff member?",
+    "removeBody": "{{name}} will lose access to this clinic. Their user account is not deleted.",
     "col": {
       "name": "Name",
       "email": "Email",
       "role": "Role",
-      "added": "Added"
+      "added": "Added",
+      "actions": "Actions"
     }
+  },
+  "editClinic": {
+    "title": "Edit clinic",
+    "submit": "Save changes",
+    "submitting": "Saving…"
+  },
+  "editRequest": {
+    "title": "Edit request",
+    "submit": "Save changes",
+    "submitting": "Saving…"
   },
   "addMember": {
     "title": "Add staff",
