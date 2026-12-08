@@ -114,4 +114,3 @@ func (h *apiHandler) deleteClinicSlot(w http.ResponseWriter, r *http.Request) {
 	h.logActivity(r.Context(), actor.UserID, "slot.deleted", "clinic", member.ClinicID, nil)
 	w.WriteHeader(http.StatusNoContent)
 }
-
