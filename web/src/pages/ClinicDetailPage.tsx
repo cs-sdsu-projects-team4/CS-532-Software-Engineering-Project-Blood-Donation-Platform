@@ -1,12 +1,14 @@
 import { useCallback } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import ClinicMembers from "../components/ClinicMembers";
+import ConfirmDialog from "../components/ConfirmDialog";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
-import { getClinic } from "../lib/admin-api";
+import { deleteClinic, getClinic } from "../lib/admin-api";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -23,6 +25,7 @@ export default function ClinicDetailPage() {
   const clinicId = Number(id);
   const { t } = useTranslation();
 
+  const navigate = useNavigate();
   const load = useCallback(() => getClinic(clinicId), [clinicId]);
   const { data: clinic, error, loading, reload } = useAsync(load);
 
@@ -57,9 +60,35 @@ export default function ClinicDetailPage() {
 
       {!loading && !error && clinic && (
         <>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight">
-            {clinic.name}
-          </h1>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {clinic.name}
+            </h1>
+            <div className="flex items-center gap-2">
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/admin/clinics/${clinic.id}/edit`}>
+                  <Pencil className="size-4" />
+                  {t("common.edit")}
+                </Link>
+              </Button>
+              <ConfirmDialog
+                trigger={
+                  <Button variant="outline" size="sm">
+                    <Trash2 className="size-4" />
+                    {t("common.delete")}
+                  </Button>
+                }
+                title={t("clinicDetail.deleteTitle")}
+                description={t("clinicDetail.deleteBody", { name: clinic.name })}
+                confirmLabel={t("common.delete")}
+                destructive
+                onConfirm={async () => {
+                  await deleteClinic(clinic.id);
+                  navigate("/admin/clinics", { replace: true });
+                }}
+              />
+            </div>
+          </div>
 
           <Card className="mt-6 py-2">
             <CardContent>
