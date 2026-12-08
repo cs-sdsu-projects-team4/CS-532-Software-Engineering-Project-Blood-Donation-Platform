@@ -122,6 +122,102 @@ func (h *apiHandler) createRequest(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, toRequestResponse(store.GetBloodRequestRow(created)))
 }
 
+// updateRequest handles PATCH /api/v1/requests/{id} (clinic staff). A request may
+// only be edited while it is still pending_approval — once approved it is locked
+// so matched donors never see changed terms (NFR-05). Other states → 409.
+func (h *apiHandler) updateRequest(w http.ResponseWriter, r *http.Request) {
+	actor, _ := auth.IdentityFromContext(r.Context())
+	member, ok := h.callerMembership(w, r)
+	if !ok {
+		return
+	}
+	reqID, ok := parseIDParam(w, r, "id")
+	if !ok {
+		return
+	}
+	row, ok := h.loadClinicRequest(w, r.Context(), reqID, member.ClinicID)
+	if !ok {
+		return
+	}
+	if row.Status != store.RequestStatusPendingApproval {
+		writeError(w, http.StatusConflict, "invalid_state",
+			"only a pending request can be edited (current state: "+string(row.Status)+")")
+		return
+	}
+
+	var req createRequestBody
+	if !decodeJSON(w, r, &req) {
+		return
+	}
+	if !domain.IsValidBloodType(domain.BloodType(req.BloodType)) {
+		writeError(w, http.StatusBadRequest, "invalid_request",
+			"blood_type must be one of O-,O+,A-,A+,B-,B+,AB-,AB+")
+		return
+	}
+	if req.UnitsNeeded <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid_request", "units_needed must be positive")
+		return
+	}
+	if req.UnitsNeeded > maxUnitsNeeded {
+		writeError(w, http.StatusBadRequest, "invalid_request", "units_needed is unreasonably large")
+		return
+	}
+	urgency := req.Urgency
+	if urgency == "" {
+		urgency = "routine"
+	}
+	if !validUrgencies[urgency] {
+		writeError(w, http.StatusBadRequest, "invalid_request", "urgency must be routine, urgent, or critical")
+		return
+	}
+	radius := req.RadiusM
+	if radius == 0 {
+		radius = 10000
+	}
+	if radius < 0 {
+		writeError(w, http.StatusBadRequest, "invalid_request", "radius_m must be positive")
+		return
+	}
+	if radius > maxRadiusM {
+		writeError(w, http.StatusBadRequest, "invalid_request", "radius_m must be at most 100000 (100 km)")
+		return
+	}
+	if msg, ok := checkLatLng(req.Latitude, req.Longitude); !ok {
+		writeError(w, http.StatusBadRequest, "invalid_request", msg)
+		return
+	}
+	neededBy, ok := parseOptionalTime(w, req.NeededBy)
+	if !ok {
+		return
+	}
+	if neededBy.Valid && neededBy.Time.Before(time.Now()) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "needed_by must be in the future")
+		return
+	}
+
+	updated, err := h.queries.UpdateBloodRequest(r.Context(), store.UpdateBloodRequestParams{
+		BloodType:   req.BloodType,
+		UnitsNeeded: req.UnitsNeeded,
+		Urgency:     urgency,
+		RadiusM:     radius,
+		Latitude:    optFloat(req.Latitude),
+		Longitude:   optFloat(req.Longitude),
+		Notes:       optText(req.Notes),
+		NeededBy:    neededBy,
+		ID:          reqID,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusConflict, "invalid_state", "request is not pending approval")
+			return
+		}
+		h.serverError(w, "update blood request", err)
+		return
+	}
+	h.logActivity(r.Context(), actor.UserID, "request.updated", "blood_request", updated.ID, nil)
+	writeJSON(w, http.StatusOK, toRequestResponse(store.GetBloodRequestRow(updated)))
+}
+
 // listClinicRequests handles GET /api/v1/requests — all requests for the caller's
 // clinic.
 func (h *apiHandler) listClinicRequests(w http.ResponseWriter, r *http.Request) {

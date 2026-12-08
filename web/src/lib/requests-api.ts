@@ -24,6 +24,17 @@ export function createRequest(input: CreateRequestInput): Promise<BloodRequest> 
   });
 }
 
+/** PATCH /requests/{id} — edit a request while it is still pending approval. */
+export function updateRequest(
+  id: number,
+  input: CreateRequestInput,
+): Promise<BloodRequest> {
+  return apiFetch<BloodRequest>(`/v1/requests/${id}`, {
+    method: "PATCH",
+    body: input,
+  });
+}
+
 /** POST /requests/{id}/approve — clinic_admin approves and runs matching. */
 export function approveRequest(id: number): Promise<ApproveResult> {
   return apiFetch<ApproveResult>(`/v1/requests/${id}/approve`, {

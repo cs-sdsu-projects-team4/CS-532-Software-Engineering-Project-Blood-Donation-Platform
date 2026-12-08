@@ -25,6 +25,31 @@ RETURNING id, clinic_id, created_by, blood_type, units_needed, urgency, status,
     approved_by, approved_at, radius_m, latitude, longitude, notes, needed_by,
     created_at, updated_at;
 
+-- name: UpdateBloodRequest :one
+-- Edit an existing request's details and recompute its PostGIS location. The
+-- handler only calls this while the request is still pending_approval; the
+-- status guard here keeps it safe even if that check is bypassed. Coordinates
+-- fall back to the clinic's location when not supplied, matching create.
+UPDATE blood_requests br
+SET blood_type = @blood_type,
+    units_needed = @units_needed,
+    urgency = @urgency,
+    radius_m = @radius_m,
+    latitude = COALESCE(sqlc.narg('latitude'), (SELECT latitude FROM clinics WHERE id = br.clinic_id)),
+    longitude = COALESCE(sqlc.narg('longitude'), (SELECT longitude FROM clinics WHERE id = br.clinic_id)),
+    location = CASE
+        WHEN sqlc.narg('longitude')::float8 IS NOT NULL AND sqlc.narg('latitude')::float8 IS NOT NULL
+            THEN ST_SetSRID(ST_MakePoint(sqlc.narg('longitude')::float8, sqlc.narg('latitude')::float8), 4326)::geography
+        ELSE (SELECT location FROM clinics WHERE id = br.clinic_id)
+    END,
+    notes = sqlc.narg('notes'),
+    needed_by = sqlc.narg('needed_by'),
+    updated_at = now()
+WHERE br.id = @id AND br.status = 'pending_approval'
+RETURNING id, clinic_id, created_by, blood_type, units_needed, urgency, status,
+    approved_by, approved_at, radius_m, latitude, longitude, notes, needed_by,
+    created_at, updated_at;
+
 -- name: GetBloodRequest :one
 SELECT id, clinic_id, created_by, blood_type, units_needed, urgency, status,
     approved_by, approved_at, radius_m, latitude, longitude, notes, needed_by,

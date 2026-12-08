@@ -102,7 +102,7 @@ func (q *Queries) CreateClinic(ctx context.Context, arg CreateClinicParams) (Cre
 const getClinic = `-- name: GetClinic :one
 SELECT id, name, contact_email, contact_phone, address, latitude, longitude, created_at, updated_at
 FROM clinics
-WHERE id = $1
+WHERE id = $1 AND deleted_at IS NULL
 `
 
 type GetClinicRow struct {
@@ -206,6 +206,7 @@ func (q *Queries) ListClinicMembers(ctx context.Context, clinicID int64) ([]List
 const listClinics = `-- name: ListClinics :many
 SELECT id, name, contact_email, contact_phone, address, latitude, longitude, created_at, updated_at
 FROM clinics
+WHERE deleted_at IS NULL
 ORDER BY name
 `
 
@@ -221,7 +222,7 @@ type ListClinicsRow struct {
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 }
 
-// System-admin clinic directory.
+// System-admin clinic directory (soft-deleted clinics excluded).
 func (q *Queries) ListClinics(ctx context.Context) ([]ListClinicsRow, error) {
 	rows, err := q.db.Query(ctx, listClinics)
 	if err != nil {
@@ -250,4 +251,151 @@ func (q *Queries) ListClinics(ctx context.Context) ([]ListClinicsRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const removeClinicMember = `-- name: RemoveClinicMember :one
+DELETE FROM clinic_members
+WHERE clinic_id = $1 AND user_id = $2
+RETURNING id
+`
+
+type RemoveClinicMemberParams struct {
+	ClinicID int64 `json:"clinic_id"`
+	UserID   int64 `json:"user_id"`
+}
+
+// Removes a staff member from a clinic (the user account itself is untouched).
+// Returns the id so a missing membership yields no rows -> 404.
+func (q *Queries) RemoveClinicMember(ctx context.Context, arg RemoveClinicMemberParams) (int64, error) {
+	row := q.db.QueryRow(ctx, removeClinicMember, arg.ClinicID, arg.UserID)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const softDeleteClinic = `-- name: SoftDeleteClinic :one
+UPDATE clinics
+SET deleted_at = now(), updated_at = now()
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING id
+`
+
+// Marks a clinic deleted (reads filter it out). Returns the id so a missing or
+// already-deleted clinic yields no rows (handler maps that to 404).
+func (q *Queries) SoftDeleteClinic(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRow(ctx, softDeleteClinic, id)
+	var id_2 int64
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
+const updateClinic = `-- name: UpdateClinic :one
+UPDATE clinics
+SET name = $1,
+    contact_email = $2,
+    contact_phone = $3,
+    address = $4,
+    latitude = $5,
+    longitude = $6,
+    location = CASE
+        WHEN $6::float8 IS NULL OR $5::float8 IS NULL THEN NULL
+        ELSE ST_SetSRID(ST_MakePoint($6::float8, $5::float8), 4326)::geography
+    END,
+    updated_at = now()
+WHERE id = $7 AND deleted_at IS NULL
+RETURNING id, name, contact_email, contact_phone, address, latitude, longitude, created_at, updated_at
+`
+
+type UpdateClinicParams struct {
+	Name         string        `json:"name"`
+	ContactEmail pgtype.Text   `json:"contact_email"`
+	ContactPhone pgtype.Text   `json:"contact_phone"`
+	Address      pgtype.Text   `json:"address"`
+	Latitude     pgtype.Float8 `json:"latitude"`
+	Longitude    pgtype.Float8 `json:"longitude"`
+	ID           int64         `json:"id"`
+}
+
+type UpdateClinicRow struct {
+	ID           int64              `json:"id"`
+	Name         string             `json:"name"`
+	ContactEmail pgtype.Text        `json:"contact_email"`
+	ContactPhone pgtype.Text        `json:"contact_phone"`
+	Address      pgtype.Text        `json:"address"`
+	Latitude     pgtype.Float8      `json:"latitude"`
+	Longitude    pgtype.Float8      `json:"longitude"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
+// Edit a clinic's details; recomputes the PostGIS location from the new
+// coordinates. Only affects a clinic that is not soft-deleted.
+func (q *Queries) UpdateClinic(ctx context.Context, arg UpdateClinicParams) (UpdateClinicRow, error) {
+	row := q.db.QueryRow(ctx, updateClinic,
+		arg.Name,
+		arg.ContactEmail,
+		arg.ContactPhone,
+		arg.Address,
+		arg.Latitude,
+		arg.Longitude,
+		arg.ID,
+	)
+	var i UpdateClinicRow
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.ContactEmail,
+		&i.ContactPhone,
+		&i.Address,
+		&i.Latitude,
+		&i.Longitude,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateClinicMemberRole = `-- name: UpdateClinicMemberRole :one
+UPDATE clinic_members cm
+SET role = $1
+FROM users u
+WHERE cm.user_id = u.id
+    AND cm.clinic_id = $2
+    AND cm.user_id = $3
+RETURNING cm.id, cm.clinic_id, cm.user_id, cm.role, cm.created_at,
+    u.full_name, u.email
+`
+
+type UpdateClinicMemberRoleParams struct {
+	Role     UserRole `json:"role"`
+	ClinicID int64    `json:"clinic_id"`
+	UserID   int64    `json:"user_id"`
+}
+
+type UpdateClinicMemberRoleRow struct {
+	ID        int64              `json:"id"`
+	ClinicID  int64              `json:"clinic_id"`
+	UserID    int64              `json:"user_id"`
+	Role      UserRole           `json:"role"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	FullName  string             `json:"full_name"`
+	Email     string             `json:"email"`
+}
+
+// Change a staff member's clinic role (clinic_employee <-> clinic_admin), keyed
+// by clinic + user so one clinic can't edit another's membership. Returns the
+// joined account details for the response.
+func (q *Queries) UpdateClinicMemberRole(ctx context.Context, arg UpdateClinicMemberRoleParams) (UpdateClinicMemberRoleRow, error) {
+	row := q.db.QueryRow(ctx, updateClinicMemberRole, arg.Role, arg.ClinicID, arg.UserID)
+	var i UpdateClinicMemberRoleRow
+	err := row.Scan(
+		&i.ID,
+		&i.ClinicID,
+		&i.UserID,
+		&i.Role,
+		&i.CreatedAt,
+		&i.FullName,
+		&i.Email,
+	)
+	return i, err
 }

@@ -240,6 +240,7 @@ type Clinic struct {
 	Location     interface{}        `json:"location"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt    pgtype.Timestamptz `json:"deleted_at"`
 }
 
 type ClinicMember struct {

@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import MatchList from "../components/MatchList";
 import StatusBadge from "../components/StatusBadge";
+import ConfirmDialog from "../components/ConfirmDialog";
 import { useAuth } from "../auth/useAuth";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
@@ -35,33 +36,10 @@ export default function RequestDetailPage() {
   const load = useCallback(() => getRequest(requestId), [requestId]);
   const { data: req, error, loading, reload } = useAsync(load);
 
-  const [actionBusy, setActionBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
 
-  async function runAction(
-    action: () => Promise<unknown>,
-    onSuccess?: (result: unknown) => string | void,
-  ) {
-    setActionBusy(true);
-    setActionError(null);
-    setActionMessage(null);
-    try {
-      const result = await action();
-      const message = onSuccess?.(result);
-      if (message) {
-        setActionMessage(message);
-      }
-      reload();
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : t("requestDetail.actionFailed"));
-    } finally {
-      setActionBusy(false);
-    }
-  }
-
-  const canApprove =
-    req?.status === "pending_approval" && user?.role === "clinic_admin";
+  const canEdit = req?.status === "pending_approval";
+  const canApprove = canEdit && user?.role === "clinic_admin";
   const canCancel =
     req?.status === "pending_approval" || req?.status === "approved";
   const canFulfill = req?.status === "approved";
@@ -98,11 +76,21 @@ export default function RequestDetailPage() {
 
       {!loading && !error && req && (
         <>
-          <div className="mt-4 flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {t("requestDetail.title", { id: req.id })}
-            </h1>
-            <StatusBadge status={req.status} />
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-semibold tracking-tight">
+                {t("requestDetail.title", { id: req.id })}
+              </h1>
+              <StatusBadge status={req.status} />
+            </div>
+            {canEdit && (
+              <Button asChild variant="outline" size="sm">
+                <Link to={`/requests/${req.id}/edit`}>
+                  <Pencil className="size-4" />
+                  {t("common.edit")}
+                </Link>
+              </Button>
+            )}
           </div>
 
           <Card className="mt-6 py-2">
@@ -152,66 +140,65 @@ export default function RequestDetailPage() {
             </CardContent>
           </Card>
 
-          {actionMessage && (
+          {message && (
             <p className="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700">
-              {actionMessage}
-            </p>
-          )}
-          {actionError && (
-            <p
-              role="alert"
-              className="bg-destructive/10 text-destructive mt-4 rounded-md px-4 py-3 text-sm"
-            >
-              {actionError}
+              {message}
             </p>
           )}
 
           {hasActions && (
             <div className="mt-6 flex flex-wrap gap-3">
               {canApprove && (
-                <Button
-                  disabled={actionBusy}
-                  onClick={() =>
-                    runAction(
-                      () => approveRequest(req.id),
-                      (result) => {
-                        const n = (result as { matched_count: number })
-                          .matched_count;
-                        return t("requestDetail.approvedResult", { count: n });
-                      },
-                    )
-                  }
-                >
-                  {t("requestDetail.approveMatch")}
-                </Button>
+                <ConfirmDialog
+                  trigger={<Button>{t("requestDetail.approveMatch")}</Button>}
+                  title={t("requestDetail.approveTitle")}
+                  description={t("requestDetail.approveBody")}
+                  confirmLabel={t("requestDetail.approveMatch")}
+                  onConfirm={async () => {
+                    const res = await approveRequest(req.id);
+                    setMessage(
+                      t("requestDetail.approvedResult", {
+                        count: res.matched_count,
+                      }),
+                    );
+                    reload();
+                  }}
+                />
               )}
               {canFulfill && (
-                <Button
-                  variant="secondary"
-                  disabled={actionBusy}
-                  onClick={() =>
-                    runAction(
-                      () => fulfillRequest(req.id),
-                      () => t("requestDetail.fulfilledMsg"),
-                    )
+                <ConfirmDialog
+                  trigger={
+                    <Button variant="secondary">
+                      {t("requestDetail.markFulfilled")}
+                    </Button>
                   }
-                >
-                  {t("requestDetail.markFulfilled")}
-                </Button>
+                  title={t("requestDetail.fulfillTitle")}
+                  description={t("requestDetail.fulfillBody")}
+                  confirmLabel={t("requestDetail.markFulfilled")}
+                  onConfirm={async () => {
+                    await fulfillRequest(req.id);
+                    setMessage(t("requestDetail.fulfilledMsg"));
+                    reload();
+                  }}
+                />
               )}
               {canCancel && (
-                <Button
-                  variant="outline"
-                  disabled={actionBusy}
-                  onClick={() =>
-                    runAction(
-                      () => cancelRequest(req.id),
-                      () => t("requestDetail.cancelledMsg"),
-                    )
+                <ConfirmDialog
+                  trigger={
+                    <Button variant="outline">
+                      {t("requestDetail.cancelRequest")}
+                    </Button>
                   }
-                >
-                  {t("requestDetail.cancelRequest")}
-                </Button>
+                  title={t("requestDetail.cancelTitle")}
+                  description={t("requestDetail.cancelBody")}
+                  confirmLabel={t("requestDetail.cancelRequest")}
+                  destructive
+                  onConfirm={async () => {
+                    await cancelRequest(req.id);
+                    setMessage(t("requestDetail.cancelledMsg"));
+                    reload();
+                  }}
+                />
               )}
             </div>
           )}
