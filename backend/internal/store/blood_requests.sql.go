@@ -411,3 +411,94 @@ func (q *Queries) SetBloodRequestStatus(ctx context.Context, arg SetBloodRequest
 	)
 	return i, err
 }
+
+const updateBloodRequest = `-- name: UpdateBloodRequest :one
+UPDATE blood_requests br
+SET blood_type = $1,
+    units_needed = $2,
+    urgency = $3,
+    radius_m = $4,
+    latitude = COALESCE($5, (SELECT latitude FROM clinics WHERE id = br.clinic_id)),
+    longitude = COALESCE($6, (SELECT longitude FROM clinics WHERE id = br.clinic_id)),
+    location = CASE
+        WHEN $6::float8 IS NOT NULL AND $5::float8 IS NOT NULL
+            THEN ST_SetSRID(ST_MakePoint($6::float8, $5::float8), 4326)::geography
+        ELSE (SELECT location FROM clinics WHERE id = br.clinic_id)
+    END,
+    notes = $7,
+    needed_by = $8,
+    updated_at = now()
+WHERE br.id = $9 AND br.status = 'pending_approval'
+RETURNING id, clinic_id, created_by, blood_type, units_needed, urgency, status,
+    approved_by, approved_at, radius_m, latitude, longitude, notes, needed_by,
+    created_at, updated_at
+`
+
+type UpdateBloodRequestParams struct {
+	BloodType   string             `json:"blood_type"`
+	UnitsNeeded int32              `json:"units_needed"`
+	Urgency     string             `json:"urgency"`
+	RadiusM     int32              `json:"radius_m"`
+	Latitude    pgtype.Float8      `json:"latitude"`
+	Longitude   pgtype.Float8      `json:"longitude"`
+	Notes       pgtype.Text        `json:"notes"`
+	NeededBy    pgtype.Timestamptz `json:"needed_by"`
+	ID          int64              `json:"id"`
+}
+
+type UpdateBloodRequestRow struct {
+	ID          int64              `json:"id"`
+	ClinicID    int64              `json:"clinic_id"`
+	CreatedBy   int64              `json:"created_by"`
+	BloodType   string             `json:"blood_type"`
+	UnitsNeeded int32              `json:"units_needed"`
+	Urgency     string             `json:"urgency"`
+	Status      RequestStatus      `json:"status"`
+	ApprovedBy  pgtype.Int8        `json:"approved_by"`
+	ApprovedAt  pgtype.Timestamptz `json:"approved_at"`
+	RadiusM     int32              `json:"radius_m"`
+	Latitude    pgtype.Float8      `json:"latitude"`
+	Longitude   pgtype.Float8      `json:"longitude"`
+	Notes       pgtype.Text        `json:"notes"`
+	NeededBy    pgtype.Timestamptz `json:"needed_by"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+// Edit an existing request's details and recompute its PostGIS location. The
+// handler only calls this while the request is still pending_approval; the
+// status guard here keeps it safe even if that check is bypassed. Coordinates
+// fall back to the clinic's location when not supplied, matching create.
+func (q *Queries) UpdateBloodRequest(ctx context.Context, arg UpdateBloodRequestParams) (UpdateBloodRequestRow, error) {
+	row := q.db.QueryRow(ctx, updateBloodRequest,
+		arg.BloodType,
+		arg.UnitsNeeded,
+		arg.Urgency,
+		arg.RadiusM,
+		arg.Latitude,
+		arg.Longitude,
+		arg.Notes,
+		arg.NeededBy,
+		arg.ID,
+	)
+	var i UpdateBloodRequestRow
+	err := row.Scan(
+		&i.ID,
+		&i.ClinicID,
+		&i.CreatedBy,
+		&i.BloodType,
+		&i.UnitsNeeded,
+		&i.Urgency,
+		&i.Status,
+		&i.ApprovedBy,
+		&i.ApprovedAt,
+		&i.RadiusM,
+		&i.Latitude,
+		&i.Longitude,
+		&i.Notes,
+		&i.NeededBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}

@@ -65,7 +65,7 @@ type Querier interface {
 	ListBloodRequestsByClinic(ctx context.Context, arg ListBloodRequestsByClinicParams) ([]ListBloodRequestsByClinicRow, error)
 	// Staff of a clinic with their account details (system_admin / clinic_admin view).
 	ListClinicMembers(ctx context.Context, clinicID int64) ([]ListClinicMembersRow, error)
-	// System-admin clinic directory.
+	// System-admin clinic directory (soft-deleted clinics excluded).
 	ListClinics(ctx context.Context) ([]ListClinicsRow, error)
 	// Donor-side view: "my matches" with the request context they need to respond.
 	ListMatchesForDonor(ctx context.Context, arg ListMatchesForDonorParams) ([]ListMatchesForDonorRow, error)
@@ -88,6 +88,9 @@ type Querier interface {
 	// so results stay stable. ON CONFLICT keeps a donor to one match per request, so
 	// re-running is safe.
 	MatchRequestDonors(ctx context.Context, arg MatchRequestDonorsParams) ([]DonorMatch, error)
+	// Removes a staff member from a clinic (the user account itself is untouched).
+	// Returns the id so a missing membership yields no rows -> 404.
+	RemoveClinicMember(ctx context.Context, arg RemoveClinicMemberParams) (int64, error)
 	// Donor accepts/declines (FR-10). Guards ensure only the owning donor can respond
 	// and only from the 'notified' state, so a response can't be replayed or forged.
 	RespondToMatch(ctx context.Context, arg RespondToMatchParams) (DonorMatch, error)
@@ -96,6 +99,21 @@ type Querier interface {
 	SetAppointmentStatus(ctx context.Context, arg SetAppointmentStatusParams) (Appointment, error)
 	// Generic status transition for terminal states (fulfilled/cancelled/expired).
 	SetBloodRequestStatus(ctx context.Context, arg SetBloodRequestStatusParams) (SetBloodRequestStatusRow, error)
+	// Marks a clinic deleted (reads filter it out). Returns the id so a missing or
+	// already-deleted clinic yields no rows (handler maps that to 404).
+	SoftDeleteClinic(ctx context.Context, id int64) (int64, error)
+	// Edit an existing request's details and recompute its PostGIS location. The
+	// handler only calls this while the request is still pending_approval; the
+	// status guard here keeps it safe even if that check is bypassed. Coordinates
+	// fall back to the clinic's location when not supplied, matching create.
+	UpdateBloodRequest(ctx context.Context, arg UpdateBloodRequestParams) (UpdateBloodRequestRow, error)
+	// Edit a clinic's details; recomputes the PostGIS location from the new
+	// coordinates. Only affects a clinic that is not soft-deleted.
+	UpdateClinic(ctx context.Context, arg UpdateClinicParams) (UpdateClinicRow, error)
+	// Change a staff member's clinic role (clinic_employee <-> clinic_admin), keyed
+	// by clinic + user so one clinic can't edit another's membership. Returns the
+	// joined account details for the response.
+	UpdateClinicMemberRole(ctx context.Context, arg UpdateClinicMemberRoleParams) (UpdateClinicMemberRoleRow, error)
 	// Full replace of the mutable fields (FR-02). The handler loads the current row,
 	// applies the request patch, and writes the complete new state back.
 	UpdateDonorProfile(ctx context.Context, arg UpdateDonorProfileParams) (UpdateDonorProfileRow, error)
