@@ -1,10 +1,23 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import { createClinic } from "../lib/admin-api";
 import type { CreateClinicInput } from "../types/clinic";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function NewClinicPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [name, setName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -19,11 +32,11 @@ export default function NewClinicPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!name.trim()) {
-      setError("Please enter a clinic name");
+      setError(t("newClinic.errorName"));
       return;
     }
     if ((latitude === "") !== (longitude === "")) {
-      setError("Provide both latitude and longitude, or neither");
+      setError(t("newClinic.errorLatLng"));
       return;
     }
     setError(null);
@@ -42,120 +55,122 @@ export default function NewClinicPage() {
       const created = await createClinic(input);
       navigate(`/admin/clinics/${created.id}`, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create clinic");
+      setError(err instanceof Error ? err.message : t("newClinic.errorGeneric"));
       setSubmitting(false);
     }
   }
 
-  const fieldClass =
-    "mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500";
+  const optional = (
+    <span className="text-muted-foreground font-normal">
+      {t("newClinic.optional")}
+    </span>
+  );
 
   return (
     <section className="max-w-lg">
-      <h1 className="text-2xl font-semibold">New clinic</h1>
-      <p className="mt-1 text-sm text-gray-500">
-        A location and coordinates let the backend default new requests to this
-        clinic and match donors nearby.
-      </p>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">{t("newClinic.title")}</CardTitle>
+          <CardDescription>{t("newClinic.subtitle")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {error && (
+            <p
+              role="alert"
+              className="bg-destructive/10 text-destructive mb-4 rounded-md px-3 py-2 text-sm"
+            >
+              {error}
+            </p>
+          )}
 
-      {error && (
-        <p
-          role="alert"
-          className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {error}
-        </p>
-      )}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">{t("newClinic.name")}</Label>
+              <Input
+                id="name"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        <label className="block text-sm font-medium text-gray-700">
-          Name
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
+            <div className="space-y-2">
+              <Label htmlFor="email">
+                {t("newClinic.contactEmail")} {optional}
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                value={contactEmail}
+                onChange={(e) => setContactEmail(e.target.value)}
+              />
+            </div>
 
-        <label className="block text-sm font-medium text-gray-700">
-          Contact email{" "}
-          <span className="font-normal text-gray-400">(optional)</span>
-          <input
-            type="email"
-            value={contactEmail}
-            onChange={(e) => setContactEmail(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
+            <div className="space-y-2">
+              <Label htmlFor="phone">
+                {t("newClinic.contactPhone")} {optional}
+              </Label>
+              <Input
+                id="phone"
+                type="tel"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+              />
+            </div>
 
-        <label className="block text-sm font-medium text-gray-700">
-          Contact phone{" "}
-          <span className="font-normal text-gray-400">(optional)</span>
-          <input
-            type="tel"
-            value={contactPhone}
-            onChange={(e) => setContactPhone(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
+            <div className="space-y-2">
+              <Label htmlFor="address">
+                {t("newClinic.address")} {optional}
+              </Label>
+              <Input
+                id="address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            </div>
 
-        <label className="block text-sm font-medium text-gray-700">
-          Address <span className="font-normal text-gray-400">(optional)</span>
-          <input
-            type="text"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="lat">
+                  {t("newClinic.latitude")} {optional}
+                </Label>
+                <Input
+                  id="lat"
+                  type="number"
+                  step="any"
+                  min={-90}
+                  max={90}
+                  value={latitude}
+                  onChange={(e) => setLatitude(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lng">
+                  {t("newClinic.longitude")} {optional}
+                </Label>
+                <Input
+                  id="lng"
+                  type="number"
+                  step="any"
+                  min={-180}
+                  max={180}
+                  value={longitude}
+                  onChange={(e) => setLongitude(e.target.value)}
+                />
+              </div>
+            </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <label className="block text-sm font-medium text-gray-700">
-            Latitude{" "}
-            <span className="font-normal text-gray-400">(optional)</span>
-            <input
-              type="number"
-              step="any"
-              min={-90}
-              max={90}
-              value={latitude}
-              onChange={(e) => setLatitude(e.target.value)}
-              className={fieldClass}
-            />
-          </label>
-          <label className="block text-sm font-medium text-gray-700">
-            Longitude{" "}
-            <span className="font-normal text-gray-400">(optional)</span>
-            <input
-              type="number"
-              step="any"
-              min={-180}
-              max={180}
-              value={longitude}
-              onChange={(e) => setLongitude(e.target.value)}
-              className={fieldClass}
-            />
-          </label>
-        </div>
-
-        <div className="flex items-center gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? "Creating…" : "Create clinic"}
-          </button>
-          <Link
-            to="/admin/clinics"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Cancel
-          </Link>
-        </div>
-      </form>
+            <div className="flex items-center gap-3 pt-2">
+              <Button type="submit" disabled={submitting}>
+                {submitting ? t("newClinic.submitting") : t("newClinic.submit")}
+              </Button>
+              <Button asChild variant="ghost">
+                <Link to="/admin/clinics">{t("common.cancel")}</Link>
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
     </section>
   );
 }

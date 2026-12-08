@@ -1,17 +1,13 @@
+import { useTranslation } from "react-i18next";
+
+import { Badge } from "@/components/ui/badge";
 import type { AppointmentStatus } from "../types/appointment";
 
 const STYLES: Record<AppointmentStatus, string> = {
-  scheduled: "bg-amber-100 text-amber-800",
-  completed: "bg-green-100 text-green-800",
-  cancelled: "bg-gray-100 text-gray-700",
-  no_show: "bg-red-100 text-red-700",
-};
-
-const LABELS: Record<AppointmentStatus, string> = {
-  scheduled: "Scheduled",
-  completed: "Completed",
-  cancelled: "Cancelled",
-  no_show: "No show",
+  scheduled: "border-amber-200 bg-amber-50 text-amber-700",
+  completed: "border-green-200 bg-green-50 text-green-700",
+  cancelled: "border-border bg-muted text-muted-foreground",
+  no_show: "border-red-200 bg-red-50 text-red-700",
 };
 
 export default function AppointmentStatusBadge({
@@ -19,11 +15,10 @@ export default function AppointmentStatusBadge({
 }: {
   status: AppointmentStatus;
 }) {
+  const { t } = useTranslation();
   return (
-    <span
-      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STYLES[status]}`}
-    >
-      {LABELS[status]}
-    </span>
+    <Badge variant="outline" className={STYLES[status]}>
+      {t(`appointmentStatus.${status}`)}
+    </Badge>
   );
 }

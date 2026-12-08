@@ -1,76 +1,87 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+
 import AddMemberForm from "./AddMemberForm";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import { listClinicMembers } from "../lib/admin-api";
-
-/** Turn a staff role enum into a human label ("clinic_admin" -> "Clinic admin"). */
-function roleLabel(role: string): string {
-  const spaced = role.replace(/_/g, " ");
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
+import type { Role } from "../types/auth";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export default function ClinicMembers({ clinicId }: { clinicId: number }) {
   const load = useCallback(() => listClinicMembers(clinicId), [clinicId]);
   const { data, error, loading, reload } = useAsync(load);
+  const { t } = useTranslation();
 
   return (
     <section className="mt-8">
-      <h2 className="text-lg font-semibold">Staff</h2>
+      <h2 className="text-lg font-semibold">{t("clinicDetail.staff")}</h2>
 
-      {loading && <p className="mt-3 text-sm text-gray-500">Loading…</p>}
+      {loading && (
+        <p className="text-muted-foreground mt-3 text-sm" role="status">
+          {t("common.loading")}
+        </p>
+      )}
 
       {error && !loading && (
-        <div className="mt-3 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="bg-destructive/10 text-destructive mt-3 rounded-md px-4 py-3 text-sm">
           {error}{" "}
           <button
             type="button"
             onClick={reload}
             className="font-medium underline hover:no-underline"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
 
       {!loading && !error && data && data.length === 0 && (
-        <p className="mt-3 text-sm text-gray-500">
-          No staff accounts yet for this clinic.
+        <p className="text-muted-foreground mt-3 text-sm">
+          {t("clinicDetail.staffEmpty")}
         </p>
       )}
 
       {!loading && !error && data && data.length > 0 && (
-        <div className="mt-3 overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Email</th>
-                <th className="px-4 py-3 font-medium">Role</th>
-                <th className="px-4 py-3 font-medium">Added</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
+        <Card className="mt-3 overflow-hidden py-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("clinicDetail.col.name")}</TableHead>
+                <TableHead>{t("clinicDetail.col.email")}</TableHead>
+                <TableHead>{t("clinicDetail.col.role")}</TableHead>
+                <TableHead>{t("clinicDetail.col.added")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((member) => (
-                <tr key={member.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium">{member.full_name}</td>
-                  <td className="px-4 py-3">
+                <TableRow key={member.id}>
+                  <TableCell className="font-medium">
+                    {member.full_name}
+                  </TableCell>
+                  <TableCell>
                     <a
                       href={`mailto:${member.email}`}
-                      className="text-red-700 hover:underline"
+                      className="text-primary hover:underline"
                     >
                       {member.email}
                     </a>
-                  </td>
-                  <td className="px-4 py-3">{roleLabel(member.role)}</td>
-                  <td className="px-4 py-3">
-                    {formatDateTime(member.created_at)}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{t(`roles.${member.role as Role}`)}</TableCell>
+                  <TableCell>{formatDateTime(member.created_at)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
 
       <AddMemberForm clinicId={clinicId} onCreated={reload} />

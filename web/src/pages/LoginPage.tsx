@@ -1,11 +1,26 @@
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Droplet } from "lucide-react";
+import { useTranslation } from "react-i18next";
+
 import { useAuth } from "../auth/useAuth";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
   const { status, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { t } = useTranslation();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,57 +50,61 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-lg border border-gray-200 bg-white p-8 shadow-sm"
-      >
-        <h1 className="text-xl font-semibold text-red-700">
-          Blood Donation
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">Clinic / admin sign in</p>
+    <div className="bg-muted/40 flex min-h-screen flex-col px-4">
+      <div className="flex justify-end py-4">
+        <LanguageSwitcher />
+      </div>
+      <div className="flex flex-1 items-center justify-center pb-16">
+        <Card className="w-full max-w-sm">
+          <CardHeader className="items-center text-center">
+            <div className="bg-primary/10 text-primary mx-auto flex size-12 items-center justify-center rounded-full">
+              <Droplet className="size-6 fill-current" />
+            </div>
+            <CardTitle className="text-xl">{t("login.title")}</CardTitle>
+            <CardDescription>{t("login.subtitle")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {error && (
+                <p
+                  role="alert"
+                  className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-sm"
+                >
+                  {error}
+                </p>
+              )}
 
-        {error && (
-          <p
-            role="alert"
-            className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-          >
-            {error}
-          </p>
-        )}
+              <div className="space-y-2">
+                <Label htmlFor="email">{t("login.email")}</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
 
-        <label className="mt-6 block text-sm font-medium text-gray-700">
-          Email
-          <input
-            type="email"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500"
-          />
-        </label>
+              <div className="space-y-2">
+                <Label htmlFor="password">{t("login.password")}</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
 
-        <label className="mt-4 block text-sm font-medium text-gray-700">
-          Password
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500"
-          />
-        </label>
-
-        <button
-          type="submit"
-          disabled={submitting}
-          className="mt-6 w-full rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {submitting ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+              <Button type="submit" disabled={submitting} className="w-full">
+                {submitting ? t("login.submitting") : t("login.submit")}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

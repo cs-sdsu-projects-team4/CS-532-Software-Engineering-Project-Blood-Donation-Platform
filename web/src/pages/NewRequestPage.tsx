@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import { createRequest } from "../lib/requests-api";
 import {
   BLOOD_TYPES,
@@ -8,9 +10,28 @@ import {
   type CreateRequestInput,
   type Urgency,
 } from "../types/request";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function NewRequestPage() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const [bloodType, setBloodType] = useState<BloodType | "">("");
   const [unitsNeeded, setUnitsNeeded] = useState("1");
@@ -25,7 +46,7 @@ export default function NewRequestPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!bloodType) {
-      setError("Please choose a blood type");
+      setError(t("newRequest.errorBloodType"));
       return;
     }
     setError(null);
@@ -41,7 +62,6 @@ export default function NewRequestPage() {
       input.notes = notes.trim();
     }
     if (neededBy) {
-      // datetime-local has no timezone; convert to an RFC3339 UTC timestamp.
       input.needed_by = new Date(neededBy).toISOString();
     }
 
@@ -49,131 +69,136 @@ export default function NewRequestPage() {
       const created = await createRequest(input);
       navigate(`/requests/${created.id}`, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to create request");
+      setError(err instanceof Error ? err.message : t("newRequest.errorGeneric"));
       setSubmitting(false);
     }
   }
 
-  const fieldClass =
-    "mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500";
-
   return (
     <section className="max-w-lg">
-      <h1 className="text-2xl font-semibold">New request</h1>
-      <p className="mt-1 text-sm text-gray-500">
-        The request starts as pending approval and is matched to donors once a
-        clinic admin approves it.
-      </p>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl">{t("newRequest.title")}</CardTitle>
+          <CardDescription>{t("newRequest.subtitle")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {error && (
+            <p
+              role="alert"
+              className="bg-destructive/10 text-destructive mb-4 rounded-md px-3 py-2 text-sm"
+            >
+              {error}
+            </p>
+          )}
 
-      {error && (
-        <p
-          role="alert"
-          className="mt-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {error}
-        </p>
-      )}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="bloodType">{t("newRequest.bloodType")}</Label>
+              <Select
+                value={bloodType}
+                onValueChange={(v) => setBloodType(v as BloodType)}
+              >
+                <SelectTrigger id="bloodType" className="w-full">
+                  <SelectValue placeholder={t("newRequest.select")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {BLOOD_TYPES.map((bt) => (
+                    <SelectItem key={bt} value={bt}>
+                      {bt}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-        <label className="block text-sm font-medium text-gray-700">
-          Blood type
-          <select
-            required
-            value={bloodType}
-            onChange={(e) => setBloodType(e.target.value as BloodType)}
-            className={fieldClass}
-          >
-            <option value="" disabled>
-              Select…
-            </option>
-            {BLOOD_TYPES.map((bt) => (
-              <option key={bt} value={bt}>
-                {bt}
-              </option>
-            ))}
-          </select>
-        </label>
+            <div className="space-y-2">
+              <Label htmlFor="units">{t("newRequest.units")}</Label>
+              <Input
+                id="units"
+                type="number"
+                required
+                min={1}
+                max={100}
+                value={unitsNeeded}
+                onChange={(e) => setUnitsNeeded(e.target.value)}
+              />
+            </div>
 
-        <label className="block text-sm font-medium text-gray-700">
-          Units needed
-          <input
-            type="number"
-            required
-            min={1}
-            max={100}
-            value={unitsNeeded}
-            onChange={(e) => setUnitsNeeded(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
+            <div className="space-y-2">
+              <Label htmlFor="urgency">{t("newRequest.urgency")}</Label>
+              <Select
+                value={urgency}
+                onValueChange={(v) => setUrgency(v as Urgency)}
+              >
+                <SelectTrigger id="urgency" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {URGENCIES.map((u) => (
+                    <SelectItem key={u} value={u}>
+                      {t(`urgency.${u}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-        <label className="block text-sm font-medium text-gray-700">
-          Urgency
-          <select
-            value={urgency}
-            onChange={(e) => setUrgency(e.target.value as Urgency)}
-            className={`${fieldClass} capitalize`}
-          >
-            {URGENCIES.map((u) => (
-              <option key={u} value={u} className="capitalize">
-                {u}
-              </option>
-            ))}
-          </select>
-        </label>
+            <div className="space-y-2">
+              <Label htmlFor="radius">{t("newRequest.radius")}</Label>
+              <Input
+                id="radius"
+                type="number"
+                min={1}
+                max={100000}
+                value={radiusM}
+                onChange={(e) => setRadiusM(e.target.value)}
+              />
+              <p className="text-muted-foreground text-xs">
+                {t("newRequest.radiusHelp")}
+              </p>
+            </div>
 
-        <label className="block text-sm font-medium text-gray-700">
-          Search radius (meters)
-          <input
-            type="number"
-            min={1}
-            max={100000}
-            value={radiusM}
-            onChange={(e) => setRadiusM(e.target.value)}
-            className={fieldClass}
-          />
-          <span className="mt-1 block text-xs font-normal text-gray-500">
-            Defaults to 10,000 m (10 km). Donors are matched within this radius
-            of the clinic.
-          </span>
-        </label>
+            <div className="space-y-2">
+              <Label htmlFor="neededBy">
+                {t("newRequest.neededBy")}{" "}
+                <span className="text-muted-foreground font-normal">
+                  {t("newRequest.optional")}
+                </span>
+              </Label>
+              <Input
+                id="neededBy"
+                type="datetime-local"
+                value={neededBy}
+                onChange={(e) => setNeededBy(e.target.value)}
+              />
+            </div>
 
-        <label className="block text-sm font-medium text-gray-700">
-          Needed by <span className="font-normal text-gray-400">(optional)</span>
-          <input
-            type="datetime-local"
-            value={neededBy}
-            onChange={(e) => setNeededBy(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
+            <div className="space-y-2">
+              <Label htmlFor="notes">
+                {t("newRequest.notes")}{" "}
+                <span className="text-muted-foreground font-normal">
+                  {t("newRequest.optional")}
+                </span>
+              </Label>
+              <Textarea
+                id="notes"
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+              />
+            </div>
 
-        <label className="block text-sm font-medium text-gray-700">
-          Notes <span className="font-normal text-gray-400">(optional)</span>
-          <textarea
-            rows={3}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
-
-        <div className="flex items-center gap-3 pt-2">
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting ? "Creating…" : "Create request"}
-          </button>
-          <Link
-            to="/requests"
-            className="text-sm text-gray-600 hover:text-gray-900"
-          >
-            Cancel
-          </Link>
-        </div>
-      </form>
+            <div className="flex items-center gap-3 pt-2">
+              <Button type="submit" disabled={submitting}>
+                {submitting ? t("newRequest.submitting") : t("newRequest.submit")}
+              </Button>
+              <Button asChild variant="ghost">
+                <Link to="/requests">{t("common.cancel")}</Link>
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
     </section>
   );
 }

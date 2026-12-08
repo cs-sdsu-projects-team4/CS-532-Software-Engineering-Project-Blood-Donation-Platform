@@ -1,80 +1,96 @@
 import { useCallback } from "react";
 import { Link } from "react-router-dom";
+import { Plus } from "lucide-react";
+import { useTranslation } from "react-i18next";
+
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import { listClinics } from "../lib/admin-api";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export default function ClinicsPage() {
   const load = useCallback(() => listClinics(), []);
   const { data, error, loading, reload } = useAsync(load);
+  const { t } = useTranslation();
 
   return (
     <section>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Clinics</h1>
-        <Link
-          to="/admin/clinics/new"
-          className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
-        >
-          New clinic
-        </Link>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {t("clinics.title")}
+        </h1>
+        <Button asChild>
+          <Link to="/admin/clinics/new">
+            <Plus className="size-4" />
+            {t("clinics.new")}
+          </Link>
+        </Button>
       </div>
 
-      {loading && <p className="mt-6 text-gray-500">Loading…</p>}
+      {loading && (
+        <p className="text-muted-foreground mt-6" role="status">
+          {t("common.loading")}
+        </p>
+      )}
 
       {error && !loading && (
-        <div className="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
           {error}{" "}
           <button
             type="button"
             onClick={reload}
             className="font-medium underline hover:no-underline"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
 
       {!loading && !error && data && data.length === 0 && (
-        <p className="mt-6 text-gray-500">
-          No clinics yet. Create one to get started.
-        </p>
+        <p className="text-muted-foreground mt-6">{t("clinics.empty")}</p>
       )}
 
       {!loading && !error && data && data.length > 0 && (
-        <div className="mt-6 overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">ID</th>
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Contact</th>
-                <th className="px-4 py-3 font-medium">Address</th>
-                <th className="px-4 py-3 font-medium">Created</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
+        <Card className="mt-6 overflow-hidden py-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("clinics.col.id")}</TableHead>
+                <TableHead>{t("clinics.col.name")}</TableHead>
+                <TableHead>{t("clinics.col.contact")}</TableHead>
+                <TableHead>{t("clinics.col.address")}</TableHead>
+                <TableHead>{t("clinics.col.created")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((clinic) => (
-                <tr key={clinic.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3">
+                <TableRow key={clinic.id}>
+                  <TableCell>
                     <Link
                       to={`/admin/clinics/${clinic.id}`}
-                      className="font-medium text-red-700 hover:underline"
+                      className="text-primary font-medium hover:underline"
                     >
                       #{clinic.id}
                     </Link>
-                  </td>
-                  <td className="px-4 py-3 font-medium">{clinic.name}</td>
-                  <td className="px-4 py-3">{clinic.contact_email ?? "—"}</td>
-                  <td className="px-4 py-3">{clinic.address ?? "—"}</td>
-                  <td className="px-4 py-3">
-                    {formatDateTime(clinic.created_at)}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="font-medium">{clinic.name}</TableCell>
+                  <TableCell>{clinic.contact_email ?? t("common.none")}</TableCell>
+                  <TableCell>{clinic.address ?? t("common.none")}</TableCell>
+                  <TableCell>{formatDateTime(clinic.created_at)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </section>
   );

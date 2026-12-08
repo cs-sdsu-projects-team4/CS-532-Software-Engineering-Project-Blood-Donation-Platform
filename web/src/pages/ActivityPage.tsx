@@ -1,90 +1,105 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import { listActivity } from "../lib/admin-api";
 import type { ActivityLog } from "../types/activity";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const RECENT_LIMIT = 100;
-
-function actorLabel(log: ActivityLog): string {
-  return log.actor_user_id != null ? `User #${log.actor_user_id}` : "System";
-}
-
-function entityLabel(log: ActivityLog): string {
-  if (!log.entity_type) {
-    return "—";
-  }
-  return log.entity_id != null
-    ? `${log.entity_type} #${log.entity_id}`
-    : log.entity_type;
-}
 
 export default function ActivityPage() {
   const load = useCallback(() => listActivity(RECENT_LIMIT), []);
   const { data, error, loading, reload } = useAsync(load);
+  const { t } = useTranslation();
+
+  function actorLabel(log: ActivityLog): string {
+    return log.actor_user_id != null
+      ? t("activity.user", { id: log.actor_user_id })
+      : t("activity.system");
+  }
+
+  function entityLabel(log: ActivityLog): string {
+    if (!log.entity_type) {
+      return t("common.none");
+    }
+    return log.entity_id != null
+      ? `${log.entity_type} #${log.entity_id}`
+      : log.entity_type;
+  }
 
   return (
     <section>
-      <h1 className="text-2xl font-semibold">Activity log</h1>
-      <p className="mt-1 text-sm text-gray-500">
-        The {RECENT_LIMIT} most recent actions across the platform, newest
-        first.
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {t("activity.title")}
+      </h1>
+      <p className="text-muted-foreground mt-1 text-sm">
+        {t("activity.subtitle", { count: RECENT_LIMIT })}
       </p>
 
       {loading && (
-        <p className="mt-6 text-gray-500" role="status">
-          Loading…
+        <p className="text-muted-foreground mt-6" role="status">
+          {t("common.loading")}
         </p>
       )}
 
       {error && !loading && (
-        <div className="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
           {error}{" "}
           <button
             type="button"
             onClick={reload}
             className="font-medium underline hover:no-underline"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
 
       {!loading && !error && data && data.length === 0 && (
-        <p className="mt-6 text-gray-500">No activity recorded yet.</p>
+        <p className="text-muted-foreground mt-6">{t("activity.empty")}</p>
       )}
 
       {!loading && !error && data && data.length > 0 && (
-        <div className="mt-6 overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">Time</th>
-                <th className="px-4 py-3 font-medium">Action</th>
-                <th className="px-4 py-3 font-medium">Actor</th>
-                <th className="px-4 py-3 font-medium">Entity</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
+        <Card className="mt-6 overflow-hidden py-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("activity.col.time")}</TableHead>
+                <TableHead>{t("activity.col.action")}</TableHead>
+                <TableHead>{t("activity.col.actor")}</TableHead>
+                <TableHead>{t("activity.col.entity")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((log) => (
-                <tr key={log.id} className="hover:bg-gray-50">
-                  <td className="whitespace-nowrap px-4 py-3 text-gray-500">
+                <TableRow key={log.id}>
+                  <TableCell className="text-muted-foreground">
                     {formatDateTime(log.created_at)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-800">
+                  </TableCell>
+                  <TableCell>
+                    <code className="bg-muted rounded px-1.5 py-0.5 text-xs">
                       {log.action}
                     </code>
-                  </td>
-                  <td className="px-4 py-3">{actorLabel(log)}</td>
-                  <td className="px-4 py-3 text-gray-600">
+                  </TableCell>
+                  <TableCell>{actorLabel(log)}</TableCell>
+                  <TableCell className="text-muted-foreground">
                     {entityLabel(log)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </section>
   );

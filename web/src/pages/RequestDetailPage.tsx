@@ -1,5 +1,8 @@
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { useTranslation } from "react-i18next";
+
 import MatchList from "../components/MatchList";
 import StatusBadge from "../components/StatusBadge";
 import { useAuth } from "../auth/useAuth";
@@ -11,14 +14,14 @@ import {
   fulfillRequest,
   getRequest,
 } from "../lib/requests-api";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="border-b border-gray-100 py-3 last:border-0 sm:grid sm:grid-cols-3 sm:gap-4">
-      <dt className="text-sm font-medium text-gray-500">{label}</dt>
-      <dd className="mt-1 text-sm text-gray-900 sm:col-span-2 sm:mt-0">
-        {children}
-      </dd>
+    <div className="border-border/60 border-b py-3 last:border-0 sm:grid sm:grid-cols-3 sm:gap-4">
+      <dt className="text-muted-foreground text-sm font-medium">{label}</dt>
+      <dd className="mt-1 text-sm sm:col-span-2 sm:mt-0">{children}</dd>
     </div>
   );
 }
@@ -27,6 +30,7 @@ export default function RequestDetailPage() {
   const { id } = useParams();
   const requestId = Number(id);
   const { user } = useAuth();
+  const { t } = useTranslation();
 
   const load = useCallback(() => getRequest(requestId), [requestId]);
   const { data: req, error, loading, reload } = useAsync(load);
@@ -50,7 +54,7 @@ export default function RequestDetailPage() {
       }
       reload();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Action failed");
+      setActionError(err instanceof Error ? err.message : t("requestDetail.actionFailed"));
     } finally {
       setActionBusy(false);
     }
@@ -65,21 +69,29 @@ export default function RequestDetailPage() {
 
   return (
     <section className="max-w-2xl">
-      <Link to="/requests" className="text-sm text-gray-600 hover:text-gray-900">
-        ← Back to requests
+      <Link
+        to="/requests"
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm"
+      >
+        <ArrowLeft className="size-4" />
+        {t("requests.title")}
       </Link>
 
-      {loading && <p className="mt-6 text-gray-500">Loading…</p>}
+      {loading && (
+        <p className="text-muted-foreground mt-6" role="status">
+          {t("common.loading")}
+        </p>
+      )}
 
       {error && !loading && (
-        <div className="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
           {error}{" "}
           <button
             type="button"
             onClick={reload}
             className="font-medium underline hover:no-underline"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
@@ -87,38 +99,58 @@ export default function RequestDetailPage() {
       {!loading && !error && req && (
         <>
           <div className="mt-4 flex items-center gap-3">
-            <h1 className="text-2xl font-semibold">Request #{req.id}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {t("requestDetail.title", { id: req.id })}
+            </h1>
             <StatusBadge status={req.status} />
           </div>
 
-          <dl className="mt-6 rounded-lg border border-gray-200 bg-white px-5 py-2">
-            <Field label="Blood type">
-              <span className="font-medium">{req.blood_type}</span>
-            </Field>
-            <Field label="Units needed">{req.units_needed}</Field>
-            <Field label="Urgency">
-              <span className="capitalize">{req.urgency}</span>
-            </Field>
-            <Field label="Search radius">
-              {req.radius_m.toLocaleString()} m
-            </Field>
-            <Field label="Needed by">{formatDateTime(req.needed_by)}</Field>
-            <Field label="Notes">{req.notes ?? "—"}</Field>
-            <Field label="Location">
-              {req.latitude != null && req.longitude != null
-                ? `${req.latitude}, ${req.longitude}`
-                : "Clinic default"}
-            </Field>
-            <Field label="Approved">
-              {req.approved_at
-                ? `by #${req.approved_by} on ${formatDateTime(req.approved_at)}`
-                : "—"}
-            </Field>
-            <Field label="Created">
-              {formatDateTime(req.created_at)} (by #{req.created_by})
-            </Field>
-            <Field label="Last updated">{formatDateTime(req.updated_at)}</Field>
-          </dl>
+          <Card className="mt-6 py-2">
+            <CardContent>
+              <dl>
+                <Field label={t("requestDetail.bloodType")}>
+                  <span className="font-medium">{req.blood_type}</span>
+                </Field>
+                <Field label={t("requestDetail.unitsNeeded")}>
+                  {req.units_needed}
+                </Field>
+                <Field label={t("requestDetail.urgency")}>
+                  {t(`urgency.${req.urgency}`)}
+                </Field>
+                <Field label={t("requestDetail.searchRadius")}>
+                  {req.radius_m.toLocaleString()} m
+                </Field>
+                <Field label={t("requestDetail.neededBy")}>
+                  {formatDateTime(req.needed_by)}
+                </Field>
+                <Field label={t("requestDetail.notes")}>
+                  {req.notes ?? t("common.none")}
+                </Field>
+                <Field label={t("requestDetail.location")}>
+                  {req.latitude != null && req.longitude != null
+                    ? `${req.latitude}, ${req.longitude}`
+                    : t("requestDetail.clinicDefault")}
+                </Field>
+                <Field label={t("requestDetail.approved")}>
+                  {req.approved_at
+                    ? t("requestDetail.approvedBy", {
+                        id: req.approved_by,
+                        date: formatDateTime(req.approved_at),
+                      })
+                    : t("common.none")}
+                </Field>
+                <Field label={t("requestDetail.created")}>
+                  {t("requestDetail.createdBy", {
+                    date: formatDateTime(req.created_at),
+                    id: req.created_by,
+                  })}
+                </Field>
+                <Field label={t("requestDetail.lastUpdated")}>
+                  {formatDateTime(req.updated_at)}
+                </Field>
+              </dl>
+            </CardContent>
+          </Card>
 
           {actionMessage && (
             <p className="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700">
@@ -128,7 +160,7 @@ export default function RequestDetailPage() {
           {actionError && (
             <p
               role="alert"
-              className="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700"
+              className="bg-destructive/10 text-destructive mt-4 rounded-md px-4 py-3 text-sm"
             >
               {actionError}
             </p>
@@ -137,8 +169,7 @@ export default function RequestDetailPage() {
           {hasActions && (
             <div className="mt-6 flex flex-wrap gap-3">
               {canApprove && (
-                <button
-                  type="button"
+                <Button
                   disabled={actionBusy}
                   onClick={() =>
                     runAction(
@@ -146,44 +177,41 @@ export default function RequestDetailPage() {
                       (result) => {
                         const n = (result as { matched_count: number })
                           .matched_count;
-                        return `Approved — ${n} donor${n === 1 ? "" : "s"} matched.`;
+                        return t("requestDetail.approvedResult", { count: n });
                       },
                     )
                   }
-                  className="rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Approve & match
-                </button>
+                  {t("requestDetail.approveMatch")}
+                </Button>
               )}
               {canFulfill && (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   disabled={actionBusy}
                   onClick={() =>
                     runAction(
                       () => fulfillRequest(req.id),
-                      () => "Request marked fulfilled.",
+                      () => t("requestDetail.fulfilledMsg"),
                     )
                   }
-                  className="rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Mark fulfilled
-                </button>
+                  {t("requestDetail.markFulfilled")}
+                </Button>
               )}
               {canCancel && (
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
                   disabled={actionBusy}
                   onClick={() =>
                     runAction(
                       () => cancelRequest(req.id),
-                      () => "Request cancelled.",
+                      () => t("requestDetail.cancelledMsg"),
                     )
                   }
-                  className="rounded-md border border-red-300 px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Cancel request
-                </button>
+                  {t("requestDetail.cancelRequest")}
+                </Button>
               )}
             </div>
           )}
