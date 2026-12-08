@@ -9,16 +9,18 @@ import (
 	"github.com/blood-donation/backend/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// bookBody is the chosen appointment slot.
+// bookBody is the chosen clinic slot to fill (#11).
 type bookBody struct {
-	ScheduledAt string `json:"scheduled_at"` // RFC3339
+	SlotID int64 `json:"slot_id"`
 }
 
 // bookAppointment handles POST /api/v1/donor/matches/{id}/appointment (FR-11).
-// The donor must have accepted the match first. The DB's partial unique indexes
-// reject a double-booking (same donor or same clinic slot) → 409.
+// The donor must have accepted the match first, then picks one of the clinic's
+// published open slots. The partial unique index on the slot rejects a race
+// double-booking → 409.
 func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 	id, _ := auth.IdentityFromContext(r.Context())
 	matchID, ok := parseIDParam(w, r, "id")
@@ -29,16 +31,8 @@ func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &body) {
 		return
 	}
-	scheduledAt, ok := parseOptionalTime(w, &body.ScheduledAt)
-	if !ok {
-		return
-	}
-	if !scheduledAt.Valid {
-		writeError(w, http.StatusBadRequest, "invalid_request", "scheduled_at is required")
-		return
-	}
-	if scheduledAt.Time.Before(time.Now()) {
-		writeError(w, http.StatusBadRequest, "invalid_request", "scheduled_at must be in the future")
+	if body.SlotID <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid_request", "slot_id is required")
 		return
 	}
 
@@ -72,10 +66,28 @@ func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// The match's request tells us which clinic the slot is at.
+	// The match's request tells us which clinic the slot must belong to.
 	req, err := h.queries.GetBloodRequest(r.Context(), match.RequestID)
 	if err != nil {
 		h.serverError(w, "get request for appointment", err)
+		return
+	}
+
+	slot, err := h.queries.GetAppointmentSlot(r.Context(), body.SlotID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "not_found", "slot not found")
+			return
+		}
+		h.serverError(w, "get slot", err)
+		return
+	}
+	if slot.ClinicID != req.ClinicID {
+		writeError(w, http.StatusBadRequest, "invalid_request", "that slot is not at this clinic")
+		return
+	}
+	if slot.StartsAt.Time.Before(time.Now()) {
+		writeError(w, http.StatusBadRequest, "invalid_request", "that slot is in the past")
 		return
 	}
 
@@ -83,11 +95,12 @@ func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 		RequestID:   match.RequestID,
 		DonorUserID: id.UserID,
 		ClinicID:    req.ClinicID,
-		ScheduledAt: scheduledAt,
+		ScheduledAt: slot.StartsAt,
+		SlotID:      pgtype.Int8{Int64: slot.ID, Valid: true},
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
-			writeError(w, http.StatusConflict, "slot_taken", "that time is already booked")
+			writeError(w, http.StatusConflict, "slot_taken", "that slot was just booked by someone else")
 			return
 		}
 		h.serverError(w, "create appointment", err)

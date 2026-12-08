@@ -26,6 +26,7 @@ type fakeStore struct {
 	clinics      map[int64]store.GetClinicRow
 	matches      map[int64]store.DonorMatch
 	appointments map[int64]store.Appointment
+	slots        map[int64]store.AppointmentSlot
 	nextReqID    int64
 	nextClinicID int64
 	nextApptID   int64
@@ -45,7 +46,16 @@ func newFakeStore() *fakeStore {
 		clinics:      map[int64]store.GetClinicRow{},
 		matches:      map[int64]store.DonorMatch{},
 		appointments: map[int64]store.Appointment{},
+		slots:        map[int64]store.AppointmentSlot{},
 	}
+}
+
+func (f *fakeStore) GetAppointmentSlot(_ context.Context, id int64) (store.AppointmentSlot, error) {
+	s, ok := f.slots[id]
+	if !ok {
+		return store.AppointmentSlot{}, pgx.ErrNoRows
+	}
+	return s, nil
 }
 
 func (f *fakeStore) addUser(u store.User) {
