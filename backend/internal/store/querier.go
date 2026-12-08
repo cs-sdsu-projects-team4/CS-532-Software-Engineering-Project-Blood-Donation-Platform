@@ -6,6 +6,8 @@ package store
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
@@ -44,8 +46,12 @@ type Querier interface {
 	CreateScreeningResponse(ctx context.Context, arg CreateScreeningResponseParams) (ScreeningResponse, error)
 	// Explicit SQL for the `users` table. sqlc reads these annotations and generates
 	// type-safe Go into internal/store. Never hand-edit the generated output.
+	// Reads exclude soft-deleted rows (deleted_at) so a removed account is gone.
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
 	DeletePushToken(ctx context.Context, arg DeletePushTokenParams) error
+	// A donor may hold at most one upcoming appointment at a time (FR-11 / rule:
+	// one active booking). Cancelled/completed/no_show don't count.
+	DonorHasScheduledAppointment(ctx context.Context, donorUserID int64) (bool, error)
 	EmailExists(ctx context.Context, email string) (bool, error)
 	GetAppointment(ctx context.Context, id int64) (Appointment, error)
 	GetBloodRequest(ctx context.Context, id int64) (GetBloodRequestRow, error)
@@ -57,8 +63,10 @@ type Querier interface {
 	GetDonorProfile(ctx context.Context, userID int64) (GetDonorProfileRow, error)
 	GetLatestScreeningResponse(ctx context.Context, donorUserID int64) (ScreeningResponse, error)
 	// Used by login; this is the ONE place password_hash is read out.
-	GetUserByEmail(ctx context.Context, email string) (User, error)
+	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByID(ctx context.Context, id int64) (GetUserByIDRow, error)
+	// Current password hash for the caller, used to verify before a password change.
+	GetUserCredentials(ctx context.Context, id int64) (GetUserCredentialsRow, error)
 	ListActivityLogsForEntity(ctx context.Context, arg ListActivityLogsForEntityParams) ([]ActivityLog, error)
 	ListAppointmentsForClinic(ctx context.Context, arg ListAppointmentsForClinicParams) ([]Appointment, error)
 	ListAppointmentsForDonor(ctx context.Context, arg ListAppointmentsForDonorParams) ([]Appointment, error)
@@ -88,6 +96,7 @@ type Querier interface {
 	// so results stay stable. ON CONFLICT keeps a donor to one match per request, so
 	// re-running is safe.
 	MatchRequestDonors(ctx context.Context, arg MatchRequestDonorsParams) ([]DonorMatch, error)
+	PhoneExists(ctx context.Context, phone pgtype.Text) (bool, error)
 	// Removes a staff member from a clinic (the user account itself is untouched).
 	// Returns the id so a missing membership yields no rows -> 404.
 	RemoveClinicMember(ctx context.Context, arg RemoveClinicMemberParams) (int64, error)
@@ -102,6 +111,9 @@ type Querier interface {
 	// Marks a clinic deleted (reads filter it out). Returns the id so a missing or
 	// already-deleted clinic yields no rows (handler maps that to 404).
 	SoftDeleteClinic(ctx context.Context, id int64) (int64, error)
+	// Marks an account deleted so its email/phone free up; returns the id (no rows
+	// when already deleted or missing).
+	SoftDeleteUser(ctx context.Context, id int64) (int64, error)
 	// Edit an existing request's details and recompute its PostGIS location. The
 	// handler only calls this while the request is still pending_approval; the
 	// status guard here keeps it safe even if that check is bypassed. Coordinates
@@ -117,6 +129,9 @@ type Querier interface {
 	// Full replace of the mutable fields (FR-02). The handler loads the current row,
 	// applies the request patch, and writes the complete new state back.
 	UpdateDonorProfile(ctx context.Context, arg UpdateDonorProfileParams) (UpdateDonorProfileRow, error)
+	// Change the caller's own name/email/phone (never role or blood type).
+	UpdateUserAccount(ctx context.Context, arg UpdateUserAccountParams) (UpdateUserAccountRow, error)
+	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 	// Explicit SQL for push_tokens (FR-09). FCM device tokens the backend worker uses
 	// to notify donors. A token is globally unique; re-registering an existing token
 	// just re-points it at the current user/platform.

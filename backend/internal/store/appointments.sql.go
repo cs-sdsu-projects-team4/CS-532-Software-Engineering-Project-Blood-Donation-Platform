@@ -50,6 +50,22 @@ func (q *Queries) CreateAppointment(ctx context.Context, arg CreateAppointmentPa
 	return i, err
 }
 
+const donorHasScheduledAppointment = `-- name: DonorHasScheduledAppointment :one
+SELECT EXISTS (
+    SELECT 1 FROM appointments
+    WHERE donor_user_id = $1 AND status = 'scheduled'
+) AS exists
+`
+
+// A donor may hold at most one upcoming appointment at a time (FR-11 / rule:
+// one active booking). Cancelled/completed/no_show don't count.
+func (q *Queries) DonorHasScheduledAppointment(ctx context.Context, donorUserID int64) (bool, error) {
+	row := q.db.QueryRow(ctx, donorHasScheduledAppointment, donorUserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const getAppointment = `-- name: GetAppointment :one
 SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at
 FROM appointments

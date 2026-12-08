@@ -34,3 +34,11 @@ UPDATE appointments
 SET status = @status, updated_at = now()
 WHERE id = @id
 RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at;
+
+-- name: DonorHasScheduledAppointment :one
+-- A donor may hold at most one upcoming appointment at a time (FR-11 / rule:
+-- one active booking). Cancelled/completed/no_show don't count.
+SELECT EXISTS (
+    SELECT 1 FROM appointments
+    WHERE donor_user_id = @donor_user_id AND status = 'scheduled'
+) AS exists;
