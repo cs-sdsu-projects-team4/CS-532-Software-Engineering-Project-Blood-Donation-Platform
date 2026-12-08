@@ -9,6 +9,7 @@ import ScreeningPage from "./pages/ScreeningPage.tsx";
 import DonorMatchesPage from "./pages/DonorMatchesPage.tsx";
 import DonorAppointmentsPage from "./pages/DonorAppointmentsPage.tsx";
 import DonorProfilePage from "./pages/DonorProfilePage.tsx";
+import SettingsPage from "./pages/SettingsPage.tsx";
 import RequestsPage from "./pages/RequestsPage.tsx";
 import NewRequestPage from "./pages/NewRequestPage.tsx";
 import RequestDetailPage from "./pages/RequestDetailPage.tsx";
@@ -30,6 +31,7 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route element={<RootLayout />}>
             <Route index element={<DashboardPage />} />
+            <Route path="settings" element={<SettingsPage />} />
 
             {/* Donor-only */}
             <Route element={<RequireRole roles={["donor"]} />}>

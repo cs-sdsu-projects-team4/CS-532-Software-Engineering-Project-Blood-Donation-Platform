@@ -27,7 +27,30 @@
     "menu": "Menu",
     "myRequests": "Requests",
     "myAppointments": "My appointments",
-    "myProfile": "My profile"
+    "myProfile": "My profile",
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "profile": "Profile",
+    "profileHint": "Update your name, email, and phone.",
+    "fullName": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "optional": "(optional)",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "profileSaved": "Profile updated.",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "changePassword": "Change password",
+    "passwordSaved": "Password changed.",
+    "dangerZone": "Danger zone",
+    "deleteHint": "Deleting your account frees your email and phone for reuse. This cannot be undone.",
+    "deleteAccount": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "Your account will be deactivated and you'll be signed out. Your history is kept but you won't be able to sign in."
   },
   "roles": {
     "donor": "Donor",

@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Settings,
   UserCircle,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -198,6 +199,12 @@ export default function RootLayout() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <NavLink to="/settings">
+                      <Settings className="size-4" />
+                      {t("nav.settings")}
+                    </NavLink>
+                  </DropdownMenuItem>
                   <DropdownMenuItem variant="destructive" onClick={handleLogout}>
                     <LogOut className="size-4" />
                     {t("common.signOut")}
