@@ -60,6 +60,18 @@ func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// A donor may hold at most one upcoming appointment (#9).
+	hasAppt, err := h.queries.DonorHasScheduledAppointment(r.Context(), id.UserID)
+	if err != nil {
+		h.serverError(w, "check existing appointment", err)
+		return
+	}
+	if hasAppt {
+		writeError(w, http.StatusConflict, "appointment_exists",
+			"you already have a booked appointment; cancel it before booking another")
+		return
+	}
+
 	// The match's request tells us which clinic the slot is at.
 	req, err := h.queries.GetBloodRequest(r.Context(), match.RequestID)
 	if err != nil {

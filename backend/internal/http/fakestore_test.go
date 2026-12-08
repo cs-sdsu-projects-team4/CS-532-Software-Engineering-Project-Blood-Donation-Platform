@@ -55,12 +55,15 @@ func (f *fakeStore) addUser(u store.User) {
 
 // --- implemented behavior ---
 
-func (f *fakeStore) GetUserByEmail(_ context.Context, email string) (store.User, error) {
+func (f *fakeStore) GetUserByEmail(_ context.Context, email string) (store.GetUserByEmailRow, error) {
 	u, ok := f.usersByEmail[email]
 	if !ok {
-		return store.User{}, pgx.ErrNoRows
+		return store.GetUserByEmailRow{}, pgx.ErrNoRows
 	}
-	return u, nil
+	return store.GetUserByEmailRow{
+		ID: u.ID, Email: u.Email, PasswordHash: u.PasswordHash, Role: u.Role,
+		FullName: u.FullName, Phone: u.Phone, CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt,
+	}, nil
 }
 
 func (f *fakeStore) GetUserByID(_ context.Context, id int64) (store.GetUserByIDRow, error) {
@@ -362,6 +365,25 @@ func (f *fakeStore) RemoveClinicMember(_ context.Context, arg store.RemoveClinic
 	}
 	delete(f.memberships, arg.UserID)
 	return m.ID, nil
+}
+
+func (f *fakeStore) SoftDeleteUser(_ context.Context, id int64) (int64, error) {
+	u, ok := f.usersByID[id]
+	if !ok {
+		return 0, pgx.ErrNoRows
+	}
+	delete(f.usersByID, id)
+	delete(f.usersByEmail, u.Email)
+	return id, nil
+}
+
+func (f *fakeStore) DonorHasScheduledAppointment(_ context.Context, donorUserID int64) (bool, error) {
+	for _, a := range f.appointments {
+		if a.DonorUserID == donorUserID && a.Status == store.AppointmentStatusScheduled {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (f *fakeStore) UpdateBloodRequest(_ context.Context, arg store.UpdateBloodRequestParams) (store.UpdateBloodRequestRow, error) {

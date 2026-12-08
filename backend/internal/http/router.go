@@ -52,8 +52,11 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.Authenticator(tokens))
 
-			// Any authenticated user can read their own account.
+			// Any authenticated user can read and manage their own account.
 			r.Get("/auth/me", api.me)
+			r.Patch("/account", api.updateAccount)
+			r.Post("/account/password", api.changePassword)
+			r.Delete("/account", api.deleteAccount)
 
 			// Donor-only area (FR-02, FR-03, FR-04). RBAC is enforced here in the
 			// backend, never in the clients (FR-12).
