@@ -139,15 +139,11 @@ export default function RegisterPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone">
-                    {t("register.phone")}{" "}
-                    <span className="text-muted-foreground font-normal">
-                      {t("register.optional")}
-                    </span>
-                  </Label>
+                  <Label htmlFor="phone">{t("register.phone")}</Label>
                   <Input
                     id="phone"
                     type="tel"
+                    required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                   />

@@ -22,7 +22,7 @@
     "dashboard": "Dashboard",
     "requests": "Requests",
     "appointments": "Appointments",
-    "slots": "Slots",
+    "availability": "Availability",
     "clinics": "Clinics",
     "activity": "Activity",
     "menu": "Menu",
@@ -114,7 +114,38 @@
     "noSlots": "This clinic hasn't published any open times yet. Check back soon.",
     "openTitle": "Open requests near you",
     "openSubtitle": "Approved requests you're eligible for. Accept to book a time.",
-    "openEmpty": "No open requests match your blood type and location right now."
+    "openEmpty": "No open requests match your blood type and location right now.",
+    "openHours": "Open hours"
+  },
+  "availability": {
+    "title": "Booking availability",
+    "subtitle": "Choose how donors book appointments at your clinic.",
+    "modeTitle": "How donors book",
+    "mode": "Booking mode",
+    "modes": {
+      "slots": "Specific slots",
+      "recurring": "Weekly open hours",
+      "anytime": "Any time"
+    },
+    "modeHelp": {
+      "slots": "Donors pick from the exact slots you publish below.",
+      "recurring": "Donors pick any time within your weekly open hours.",
+      "anytime": "Donors pick any future time; no restrictions."
+    },
+    "hours": "Weekly open hours",
+    "save": "Save availability",
+    "saving": "Saving…",
+    "saved": "Availability saved.",
+    "badHours": "Each open day's closing time must be after its opening time.",
+    "day": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    }
   },
   "slots": {
     "title": "Appointment slots",

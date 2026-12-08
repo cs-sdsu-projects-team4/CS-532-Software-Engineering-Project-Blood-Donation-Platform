@@ -64,14 +64,18 @@ export function respondToMatch(
   });
 }
 
-/** POST /donor/matches/{id}/appointment — book one of the clinic's open slots. */
+/**
+ * POST /donor/matches/{id}/appointment — book a time. Depending on the clinic's
+ * booking mode the payload carries a slot_id (slots) or a scheduled_at ISO
+ * string (anytime/recurring).
+ */
 export function bookAppointment(
   matchId: number,
-  slotId: number,
+  payload: { slot_id?: number; scheduled_at?: string },
 ): Promise<Appointment> {
   return apiFetch<Appointment>(`/v1/donor/matches/${matchId}/appointment`, {
     method: "POST",
-    body: { slot_id: slotId },
+    body: payload,
   });
 }
 

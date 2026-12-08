@@ -10,8 +10,9 @@ import {
   respondToMatch,
   respondToOpenRequest,
 } from "../lib/donor-api";
-import { listMatchSlots } from "../lib/slots-api";
+import { getBookingOptions } from "../lib/availability-api";
 import type { DonorMatch, OpenRequest } from "../types/donor";
+import { DateTimePicker } from "@/components/DateTimePicker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -44,22 +45,38 @@ function formatDistance(meters: number | null): string {
   return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`;
 }
 
+function minToHHMM(min: number): string {
+  return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+}
+
+const DAY_KEYS = ["0", "1", "2", "3", "4", "5", "6"];
+
 function BookDialog({ matchId, onBooked }: { matchId: number; onBooked: () => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [slotId, setSlotId] = useState<string>("");
+  const [when, setWhen] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => listMatchSlots(matchId), [matchId]);
-  const { data: slots, loading } = useAsync(load);
+  const load = useCallback(() => getBookingOptions(matchId), [matchId]);
+  const { data: options, loading } = useAsync(load);
+
+  const canConfirm =
+    options?.mode === "slots" ? !!slotId : !!when;
 
   async function confirm() {
-    if (!slotId) return;
+    if (!options) return;
     setBusy(true);
     setError(null);
     try {
-      await bookAppointment(matchId, Number(slotId));
+      if (options.mode === "slots") {
+        if (!slotId) return;
+        await bookAppointment(matchId, { slot_id: Number(slotId) });
+      } else {
+        if (!when) return;
+        await bookAppointment(matchId, { scheduled_at: when.toISOString() });
+      }
       setOpen(false);
       onBooked();
     } catch (err) {
@@ -78,27 +95,49 @@ function BookDialog({ matchId, onBooked }: { matchId: number; onBooked: () => vo
         <DialogHeader>
           <DialogTitle>{t("donorMatches.bookTitle")}</DialogTitle>
         </DialogHeader>
-        {loading ? (
-          <p className="text-muted-foreground text-sm">{t("common.loading")}</p>
-        ) : slots && slots.length > 0 ? (
-          <div className="space-y-2">
-            <Label htmlFor="slot">{t("donorMatches.slot")}</Label>
-            <Select value={slotId} onValueChange={setSlotId}>
-              <SelectTrigger id="slot" className="w-full">
-                <SelectValue placeholder={t("donorMatches.pickSlot")} />
-              </SelectTrigger>
-              <SelectContent>
-                {slots.map((s) => (
-                  <SelectItem key={s.id} value={String(s.id)}>
-                    {formatDateTime(s.starts_at)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("donorMatches.noSlots")}</p>
+
+        {loading && <p className="text-muted-foreground text-sm">{t("common.loading")}</p>}
+
+        {!loading && options?.mode === "slots" && (
+          options.slots.length > 0 ? (
+            <div className="space-y-2">
+              <Label htmlFor="slot">{t("donorMatches.slot")}</Label>
+              <Select value={slotId} onValueChange={setSlotId}>
+                <SelectTrigger id="slot" className="w-full">
+                  <SelectValue placeholder={t("donorMatches.pickSlot")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {options.slots.map((s) => (
+                    <SelectItem key={s.id} value={String(s.id)}>
+                      {formatDateTime(s.starts_at)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">{t("donorMatches.noSlots")}</p>
+          )
         )}
+
+        {!loading && options && options.mode !== "slots" && (
+          <div className="space-y-2">
+            <Label>{t("donorMatches.slot")}</Label>
+            <DateTimePicker value={when} onChange={setWhen} />
+            {options.mode === "recurring" && options.hours.length > 0 && (
+              <p className="text-muted-foreground text-xs">
+                {t("donorMatches.openHours")}:{" "}
+                {options.hours
+                  .map(
+                    (h) =>
+                      `${t(`availability.day.${DAY_KEYS[h.weekday]}`)} ${minToHHMM(h.opens_minute)}–${minToHHMM(h.closes_minute)}`,
+                  )
+                  .join(", ")}
+              </p>
+            )}
+          </div>
+        )}
+
         {error && (
           <p role="alert" className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-sm">
             {error}
@@ -108,7 +147,7 @@ function BookDialog({ matchId, onBooked }: { matchId: number; onBooked: () => vo
           <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={confirm} disabled={busy || !slotId}>
+          <Button onClick={confirm} disabled={busy || !canConfirm}>
             {t("donorMatches.book")}
           </Button>
         </DialogFooter>
@@ -244,65 +283,57 @@ export default function DonorMatchesPage() {
     open.reload();
   }, [matches, open]);
 
+  // One unified list: requests you can act on. Matched requests awaiting your
+  // response or booking, plus open requests you're eligible for. Declined and
+  // expired matches are hidden.
+  const actionableMatches =
+    matches.data?.filter(
+      (m) => m.status === "notified" || m.status === "accepted",
+    ) ?? [];
+  const openRequests = open.data ?? [];
+  const loading = matches.loading || open.loading;
+  const errorMsg = matches.error ?? open.error;
+  const isEmpty =
+    !loading && !errorMsg &&
+    actionableMatches.length === 0 &&
+    openRequests.length === 0;
+
   return (
-    <section className="space-y-10">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t("donorMatches.title")}
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          {t("donorMatches.subtitle")}
+    <section>
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {t("donorMatches.title")}
+      </h1>
+      <p className="text-muted-foreground mt-1 text-sm">
+        {t("donorMatches.subtitle")}
+      </p>
+
+      {loading && (
+        <p className="text-muted-foreground mt-6" role="status">
+          {t("common.loading")}
         </p>
+      )}
+      {errorMsg && !loading && (
+        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
+          {errorMsg}{" "}
+          <button type="button" onClick={reloadAll} className="font-medium underline hover:no-underline">
+            {t("common.retry")}
+          </button>
+        </div>
+      )}
+      {isEmpty && (
+        <p className="text-muted-foreground mt-6">{t("donorMatches.empty")}</p>
+      )}
 
-        {matches.loading && (
-          <p className="text-muted-foreground mt-6" role="status">
-            {t("common.loading")}
-          </p>
-        )}
-        {matches.error && !matches.loading && (
-          <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
-            {matches.error}{" "}
-            <button type="button" onClick={matches.reload} className="font-medium underline hover:no-underline">
-              {t("common.retry")}
-            </button>
-          </div>
-        )}
-        {!matches.loading && !matches.error && matches.data && matches.data.length === 0 && (
-          <p className="text-muted-foreground mt-6">{t("donorMatches.empty")}</p>
-        )}
-        {!matches.loading && !matches.error && matches.data && matches.data.length > 0 && (
-          <div className="mt-6 space-y-3">
-            {matches.data.map((m) => (
-              <MatchCard key={m.id} match={m} onChanged={reloadAll} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div>
-        <h2 className="text-lg font-semibold">{t("donorMatches.openTitle")}</h2>
-        <p className="text-muted-foreground mt-1 text-sm">
-          {t("donorMatches.openSubtitle")}
-        </p>
-
-        {!open.loading && !open.error && open.data && open.data.length === 0 && (
-          <p className="text-muted-foreground mt-4 text-sm">
-            {t("donorMatches.openEmpty")}
-          </p>
-        )}
-        {open.error && (
-          <div className="bg-destructive/10 text-destructive mt-4 rounded-md px-4 py-3 text-sm">
-            {open.error}
-          </div>
-        )}
-        {!open.loading && !open.error && open.data && open.data.length > 0 && (
-          <div className="mt-4 space-y-3">
-            {open.data.map((req) => (
-              <OpenRequestCard key={req.request_id} request={req} onChanged={reloadAll} />
-            ))}
-          </div>
-        )}
-      </div>
+      {!loading && !errorMsg && (actionableMatches.length > 0 || openRequests.length > 0) && (
+        <div className="mt-6 space-y-3">
+          {actionableMatches.map((m) => (
+            <MatchCard key={`m-${m.id}`} match={m} onChanged={reloadAll} />
+          ))}
+          {openRequests.map((req) => (
+            <OpenRequestCard key={`o-${req.request_id}`} request={req} onChanged={reloadAll} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

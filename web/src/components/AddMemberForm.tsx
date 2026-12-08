@@ -105,15 +105,11 @@ export default function AddMemberForm({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="memberPhone">
-                {t("addMember.phone")}{" "}
-                <span className="text-muted-foreground font-normal">
-                  {t("addMember.optional")}
-                </span>
-              </Label>
+              <Label htmlFor="memberPhone">{t("addMember.phone")}</Label>
               <Input
                 id="memberPhone"
                 type="tel"
+                required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />

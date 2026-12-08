@@ -118,15 +118,11 @@ export default function SettingsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="phone">
-                {t("settings.phone")}{" "}
-                <span className="text-muted-foreground font-normal">
-                  {t("settings.optional")}
-                </span>
-              </Label>
+              <Label htmlFor="phone">{t("settings.phone")}</Label>
               <Input
                 id="phone"
                 type="tel"
+                required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />

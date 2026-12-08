@@ -78,7 +78,7 @@ const navItems: NavItem[] = [
   },
   {
     to: "/slots",
-    labelKey: "nav.slots",
+    labelKey: "nav.availability",
     icon: Clock,
     roles: ["clinic_employee", "clinic_admin"],
   },
