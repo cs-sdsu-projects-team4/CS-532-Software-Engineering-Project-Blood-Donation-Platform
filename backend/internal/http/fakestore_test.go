@@ -315,3 +315,68 @@ func (f *fakeStore) ListRecentActivityLogs(_ context.Context, _ int32) ([]store.
 func (f *fakeStore) ListActivityLogsForEntity(_ context.Context, _ store.ListActivityLogsForEntityParams) ([]store.ActivityLog, error) {
 	return nil, nil
 }
+
+// --- clinic/request CRUD (RW-PR2) ---
+
+func (f *fakeStore) UpdateClinic(_ context.Context, arg store.UpdateClinicParams) (store.UpdateClinicRow, error) {
+	c, ok := f.clinics[arg.ID]
+	if !ok {
+		return store.UpdateClinicRow{}, pgx.ErrNoRows
+	}
+	c.Name = arg.Name
+	c.ContactEmail = arg.ContactEmail
+	c.ContactPhone = arg.ContactPhone
+	c.Address = arg.Address
+	c.Latitude = arg.Latitude
+	c.Longitude = arg.Longitude
+	f.clinics[arg.ID] = c
+	return store.UpdateClinicRow(c), nil
+}
+
+func (f *fakeStore) SoftDeleteClinic(_ context.Context, id int64) (int64, error) {
+	if _, ok := f.clinics[id]; !ok {
+		return 0, pgx.ErrNoRows
+	}
+	delete(f.clinics, id) // reads filter soft-deleted; dropping it mirrors that
+	return id, nil
+}
+
+func (f *fakeStore) UpdateClinicMemberRole(_ context.Context, arg store.UpdateClinicMemberRoleParams) (store.UpdateClinicMemberRoleRow, error) {
+	m, ok := f.memberships[arg.UserID]
+	if !ok || m.ClinicID != arg.ClinicID {
+		return store.UpdateClinicMemberRoleRow{}, pgx.ErrNoRows
+	}
+	m.Role = arg.Role
+	f.memberships[arg.UserID] = m
+	u := f.usersByID[arg.UserID]
+	return store.UpdateClinicMemberRoleRow{
+		ID: m.ID, ClinicID: m.ClinicID, UserID: m.UserID, Role: m.Role,
+		CreatedAt: m.CreatedAt, FullName: u.FullName, Email: u.Email,
+	}, nil
+}
+
+func (f *fakeStore) RemoveClinicMember(_ context.Context, arg store.RemoveClinicMemberParams) (int64, error) {
+	m, ok := f.memberships[arg.UserID]
+	if !ok || m.ClinicID != arg.ClinicID {
+		return 0, pgx.ErrNoRows
+	}
+	delete(f.memberships, arg.UserID)
+	return m.ID, nil
+}
+
+func (f *fakeStore) UpdateBloodRequest(_ context.Context, arg store.UpdateBloodRequestParams) (store.UpdateBloodRequestRow, error) {
+	row, ok := f.requests[arg.ID]
+	if !ok || row.Status != store.RequestStatusPendingApproval {
+		return store.UpdateBloodRequestRow{}, pgx.ErrNoRows
+	}
+	row.BloodType = arg.BloodType
+	row.UnitsNeeded = arg.UnitsNeeded
+	row.Urgency = arg.Urgency
+	row.RadiusM = arg.RadiusM
+	row.Latitude = arg.Latitude
+	row.Longitude = arg.Longitude
+	row.Notes = arg.Notes
+	row.NeededBy = arg.NeededBy
+	f.requests[arg.ID] = row
+	return store.UpdateBloodRequestRow(row), nil
+}
