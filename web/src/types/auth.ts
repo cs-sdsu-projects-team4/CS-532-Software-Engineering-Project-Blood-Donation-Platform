@@ -26,3 +26,16 @@ export interface AuthResponse {
   user: User;
   tokens: TokenPair;
 }
+
+/** Donor self-registration payload (POST /auth/register, FR-01). */
+export interface RegisterDonorInput {
+  email: string;
+  password: string;
+  full_name: string;
+  phone?: string;
+  blood_type?: string; // one of the 8 types or "unknown"
+  age_18_or_older: boolean;
+  travel_radius_m?: number;
+  latitude?: number | null;
+  longitude?: number | null;
+}

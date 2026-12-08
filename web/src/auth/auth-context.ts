@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import type { User } from "../types/auth";
+import type { RegisterDonorInput, User } from "../types/auth";
 
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
@@ -7,6 +7,7 @@ export interface AuthContextValue {
   user: User | null;
   status: AuthStatus;
   login: (email: string, password: string) => Promise<void>;
+  register: (input: RegisterDonorInput) => Promise<User>;
   logout: () => void;
 }
 

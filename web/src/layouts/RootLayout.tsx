@@ -6,9 +6,11 @@ import {
   Calendar,
   ClipboardList,
   Droplet,
+  HeartPulse,
   LayoutDashboard,
   LogOut,
   Menu,
+  UserCircle,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -41,6 +43,24 @@ const navItems: NavItem[] = [
     icon: LayoutDashboard,
     end: true,
     roles: ["clinic_employee", "clinic_admin", "system_admin", "donor"],
+  },
+  {
+    to: "/donor/matches",
+    labelKey: "nav.myRequests",
+    icon: HeartPulse,
+    roles: ["donor"],
+  },
+  {
+    to: "/donor/appointments",
+    labelKey: "nav.myAppointments",
+    icon: Calendar,
+    roles: ["donor"],
+  },
+  {
+    to: "/donor/profile",
+    labelKey: "nav.myProfile",
+    icon: UserCircle,
+    roles: ["donor"],
   },
   {
     to: "/requests",

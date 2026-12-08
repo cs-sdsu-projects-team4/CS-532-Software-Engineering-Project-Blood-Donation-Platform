@@ -277,17 +277,20 @@ func TestScreeningFlow(t *testing.T) {
 	}
 	resp.Body.Close()
 
-	// Build a complete flagged answer set: answer each question with its flag value.
-	answers := map[string]bool{}
-	for _, q := range []struct {
-		id   string
-		flag bool
-	}{
-		{"age_18_or_older", false}, {"feeling_well_today", false},
-		{"donated_last_8_weeks", true}, {"recent_tattoo_or_piercing", false},
-		{"recent_illness_or_fever", false}, {"pregnant_or_recent_birth", false},
-	} {
-		answers[q.id] = q.flag
+	// Build a complete answer set (all eligible) but flag one (recent donation),
+	// so the submission is accepted and HasFlags is true.
+	answers := map[string]bool{
+		"age_18_or_older":                   true,
+		"weigh_at_least_50kg":               true,
+		"feeling_well_today":                true,
+		"donated_last_8_weeks":              true, // flagged
+		"recent_tattoo_or_piercing":         false,
+		"recent_illness_or_fever":           false,
+		"recent_major_surgery":              false,
+		"taking_antibiotics_for_infection":  false,
+		"recent_alcohol_or_drugs":           false,
+		"chronic_condition_under_treatment": false,
+		"pregnant_or_recent_birth":          false,
 	}
 
 	t.Run("submit complete", func(t *testing.T) {

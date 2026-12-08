@@ -3,6 +3,11 @@ import RequireAuth from "./auth/RequireAuth.tsx";
 import RootLayout from "./layouts/RootLayout.tsx";
 import DashboardPage from "./pages/DashboardPage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
+import RegisterPage from "./pages/RegisterPage.tsx";
+import ScreeningPage from "./pages/ScreeningPage.tsx";
+import DonorMatchesPage from "./pages/DonorMatchesPage.tsx";
+import DonorAppointmentsPage from "./pages/DonorAppointmentsPage.tsx";
+import DonorProfilePage from "./pages/DonorProfilePage.tsx";
 import RequestsPage from "./pages/RequestsPage.tsx";
 import NewRequestPage from "./pages/NewRequestPage.tsx";
 import RequestDetailPage from "./pages/RequestDetailPage.tsx";
@@ -20,9 +25,17 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route element={<RequireAuth />}>
           <Route element={<RootLayout />}>
             <Route index element={<DashboardPage />} />
+            <Route path="screening" element={<ScreeningPage />} />
+            <Route path="donor/matches" element={<DonorMatchesPage />} />
+            <Route
+              path="donor/appointments"
+              element={<DonorAppointmentsPage />}
+            />
+            <Route path="donor/profile" element={<DonorProfilePage />} />
             <Route path="requests" element={<RequestsPage />} />
             <Route path="requests/new" element={<NewRequestPage />} />
             <Route path="requests/:id" element={<RequestDetailPage />} />
