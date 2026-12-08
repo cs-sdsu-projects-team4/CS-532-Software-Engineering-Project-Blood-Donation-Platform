@@ -168,7 +168,7 @@ export default function RequestDetailPage() {
               {canFulfill && (
                 <ConfirmDialog
                   trigger={
-                    <Button variant="secondary">
+                    <Button variant="outline">
                       {t("requestDetail.markFulfilled")}
                     </Button>
                   }

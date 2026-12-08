@@ -9,7 +9,9 @@
     "language": "Language",
     "edit": "Edit",
     "delete": "Delete",
-    "actionFailed": "Action failed"
+    "actionFailed": "Action failed",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "brand": "Blood Donation",
   "nav": {
@@ -254,8 +256,8 @@
     "contactEmail": "Contact email",
     "contactPhone": "Contact phone",
     "address": "Address",
-    "latitude": "Latitude",
-    "longitude": "Longitude",
+    "location": "Location",
+    "locationHelp": "Click the map to place the clinic. Used to match nearby donors.",
     "optional": "(optional)",
     "submit": "Create clinic",
     "submitting": "Creating…",

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import LocationPicker from "@/components/LocationPicker";
 import type { Clinic, CreateClinicInput } from "../types/clinic";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,12 +27,8 @@ export default function ClinicForm({
   const [contactEmail, setContactEmail] = useState(initial?.contact_email ?? "");
   const [contactPhone, setContactPhone] = useState(initial?.contact_phone ?? "");
   const [address, setAddress] = useState(initial?.address ?? "");
-  const [latitude, setLatitude] = useState(
-    initial?.latitude != null ? String(initial.latitude) : "",
-  );
-  const [longitude, setLongitude] = useState(
-    initial?.longitude != null ? String(initial.longitude) : "",
-  );
+  const [lat, setLat] = useState<number | null>(initial?.latitude ?? null);
+  const [lng, setLng] = useState<number | null>(initial?.longitude ?? null);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -42,10 +39,6 @@ export default function ClinicForm({
       setError(t("newClinic.errorName"));
       return;
     }
-    if ((latitude === "") !== (longitude === "")) {
-      setError(t("newClinic.errorLatLng"));
-      return;
-    }
     setError(null);
     setSubmitting(true);
 
@@ -53,13 +46,8 @@ export default function ClinicForm({
     input.contact_email = contactEmail.trim();
     input.contact_phone = contactPhone.trim();
     input.address = address.trim();
-    if (latitude !== "" && longitude !== "") {
-      input.latitude = Number(latitude);
-      input.longitude = Number(longitude);
-    } else {
-      input.latitude = null;
-      input.longitude = null;
-    }
+    input.latitude = lat;
+    input.longitude = lng;
 
     try {
       const saved = await onSubmit(input);
@@ -133,35 +121,26 @@ export default function ClinicForm({
           />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="lat">
-              {t("newClinic.latitude")} {optional}
-            </Label>
-            <Input
-              id="lat"
-              type="number"
-              step="any"
-              min={-90}
-              max={90}
-              value={latitude}
-              onChange={(e) => setLatitude(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="lng">
-              {t("newClinic.longitude")} {optional}
-            </Label>
-            <Input
-              id="lng"
-              type="number"
-              step="any"
-              min={-180}
-              max={180}
-              value={longitude}
-              onChange={(e) => setLongitude(e.target.value)}
-            />
-          </div>
+        <div className="space-y-2">
+          <Label>
+            {t("newClinic.location")} {optional}
+          </Label>
+          <p className="text-muted-foreground text-xs">
+            {t("newClinic.locationHelp")}
+          </p>
+          <LocationPicker
+            lat={lat}
+            lng={lng}
+            onChange={(la, ln) => {
+              setLat(la);
+              setLng(ln);
+            }}
+          />
+          {lat != null && lng != null && (
+            <p className="text-muted-foreground text-xs">
+              {lat.toFixed(5)}, {lng.toFixed(5)}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-3 pt-2">
