@@ -17,6 +17,12 @@
     "pickDate": "Pick a date",
     "pickDateTime": "Pick date & time"
   },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
+  },
   "brand": "Blood Donation",
   "nav": {
     "dashboard": "Dashboard",

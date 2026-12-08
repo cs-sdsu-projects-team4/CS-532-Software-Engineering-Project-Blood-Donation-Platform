@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/useAuth";
 import type { Role } from "../types/auth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -56,12 +57,6 @@ const navItems: NavItem[] = [
     to: "/donor/appointments",
     labelKey: "nav.myAppointments",
     icon: Calendar,
-    roles: ["donor"],
-  },
-  {
-    to: "/donor/profile",
-    labelKey: "nav.myProfile",
-    icon: UserCircle,
     roles: ["donor"],
   },
   {
@@ -175,6 +170,7 @@ export default function RootLayout() {
           </div>
 
           <div className="ml-auto flex items-center gap-1">
+            <ThemeToggle />
             <LanguageSwitcher />
             {user && (
               <DropdownMenu>
@@ -206,6 +202,14 @@ export default function RootLayout() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  {user.role === "donor" && (
+                    <DropdownMenuItem asChild>
+                      <NavLink to="/donor/profile">
+                        <UserCircle className="size-4" />
+                        {t("nav.myProfile")}
+                      </NavLink>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem asChild>
                     <NavLink to="/settings">
                       <Settings className="size-4" />

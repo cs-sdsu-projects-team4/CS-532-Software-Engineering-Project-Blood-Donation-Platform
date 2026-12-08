@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../auth/useAuth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import LocationPicker from "@/components/LocationPicker";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,7 +84,8 @@ export default function RegisterPage() {
 
   return (
     <div className="bg-muted/40 flex min-h-screen flex-col px-4">
-      <div className="flex justify-end py-4">
+      <div className="flex justify-end gap-1 py-4">
+        <ThemeToggle />
         <LanguageSwitcher />
       </div>
       <div className="flex flex-1 items-start justify-center pb-16">
