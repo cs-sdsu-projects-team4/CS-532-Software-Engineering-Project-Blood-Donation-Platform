@@ -1,5 +1,10 @@
 import { apiFetch } from "./api";
-import type { AuthResponse, TokenPair, User } from "../types/auth";
+import type {
+  AuthResponse,
+  RegisterDonorInput,
+  TokenPair,
+  User,
+} from "../types/auth";
 
 /** POST /auth/login — exchange credentials for a user + token pair. */
 export function login(email: string, password: string): Promise<AuthResponse> {
@@ -7,6 +12,17 @@ export function login(email: string, password: string): Promise<AuthResponse> {
     method: "POST",
     auth: false,
     body: { email, password },
+  });
+}
+
+/** POST /auth/register — donor self-registration (FR-01). */
+export function registerDonor(
+  input: RegisterDonorInput,
+): Promise<AuthResponse> {
+  return apiFetch<AuthResponse>("/v1/auth/register", {
+    method: "POST",
+    auth: false,
+    body: input,
   });
 }
 

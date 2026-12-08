@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { setAuthTokenProvider, setTokenRefresher } from "../lib/api";
 import * as authApi from "../lib/auth-api";
 import { clearTokens, loadTokens, saveTokens } from "../lib/token-storage";
-import type { User } from "../types/auth";
+import type { RegisterDonorInput, User } from "../types/auth";
 import { AuthContext, type AuthStatus } from "./auth-context";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -68,6 +68,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setStatus("authenticated");
   }, []);
 
+  const register = useCallback(async (input: RegisterDonorInput) => {
+    const res = await authApi.registerDonor(input);
+    saveTokens(res.tokens);
+    setUser(res.user);
+    setStatus("authenticated");
+    return res.user;
+  }, []);
+
   const logout = useCallback(() => {
     clearTokens();
     setUser(null);
@@ -75,8 +83,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, status, login, logout }),
-    [user, status, login, logout],
+    () => ({ user, status, login, register, logout }),
+    [user, status, login, register, logout],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
