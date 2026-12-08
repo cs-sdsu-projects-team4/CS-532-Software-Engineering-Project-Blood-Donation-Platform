@@ -34,10 +34,15 @@ const noFlagsGuidance = "No preliminary restrictions were flagged from your answ
 // general and should be reviewed by a medical adviser before production use.
 var questions = []ScreeningQuestion{
 	{ID: "age_18_or_older", Prompt: "Are you 18 years of age or older?", FlagAnswer: false},
+	{ID: "weigh_at_least_50kg", Prompt: "Do you weigh at least 50 kg (110 lb)?", FlagAnswer: false},
 	{ID: "feeling_well_today", Prompt: "Are you feeling well and healthy today?", FlagAnswer: false},
 	{ID: "donated_last_8_weeks", Prompt: "Have you donated blood in the last 8 weeks?", FlagAnswer: true},
 	{ID: "recent_tattoo_or_piercing", Prompt: "Have you had a tattoo or piercing in the last few months?", FlagAnswer: true},
 	{ID: "recent_illness_or_fever", Prompt: "Have you had a fever or infection in the last two weeks?", FlagAnswer: true},
+	{ID: "recent_major_surgery", Prompt: "Have you had major surgery in the last 6 months?", FlagAnswer: true},
+	{ID: "taking_antibiotics_for_infection", Prompt: "Are you currently taking antibiotics for an active infection?", FlagAnswer: true},
+	{ID: "recent_alcohol_or_drugs", Prompt: "Have you consumed alcohol or recreational drugs in the last 24 hours?", FlagAnswer: true},
+	{ID: "chronic_condition_under_treatment", Prompt: "Are you currently being treated for a serious ongoing medical condition?", FlagAnswer: true},
 	{ID: "pregnant_or_recent_birth", Prompt: "Are you currently pregnant or have you given birth in the last six months?", FlagAnswer: true},
 }
 
