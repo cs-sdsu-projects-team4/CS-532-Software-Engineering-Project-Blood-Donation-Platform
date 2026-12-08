@@ -168,7 +168,7 @@ export default function RequestDetailPage() {
               {canFulfill && (
                 <ConfirmDialog
                   trigger={
-                    <Button className="bg-emerald-800 text-white hover:bg-emerald-900">
+                    <Button className="bg-emerald-600 text-white hover:bg-emerald-700">
                       {t("requestDetail.markFulfilled")}
                     </Button>
                   }
@@ -185,7 +185,7 @@ export default function RequestDetailPage() {
               {canCancel && (
                 <ConfirmDialog
                   trigger={
-                    <Button className="bg-slate-600 text-white hover:bg-slate-700">
+                    <Button variant="destructive">
                       {t("requestDetail.cancelRequest")}
                     </Button>
                   }
