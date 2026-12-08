@@ -10,6 +10,7 @@ import {
   type CreateRequestInput,
   type Urgency,
 } from "../types/request";
+import { DateTimePicker } from "@/components/DateTimePicker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,15 +22,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-
-/** Convert an RFC3339 timestamp to a datetime-local value (local time). */
-function toLocalInput(iso: string | null): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 
 /** Shared create/edit form for blood requests. `initial` prefills it for editing. */
 export default function RequestForm({
@@ -56,7 +48,9 @@ export default function RequestForm({
   const [radiusM, setRadiusM] = useState(
     initial ? String(initial.radius_m) : "10000",
   );
-  const [neededBy, setNeededBy] = useState(toLocalInput(initial?.needed_by ?? null));
+  const [neededBy, setNeededBy] = useState<Date | null>(
+    initial?.needed_by ? new Date(initial.needed_by) : null,
+  );
   const [notes, setNotes] = useState(initial?.notes ?? "");
 
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +72,7 @@ export default function RequestForm({
       radius_m: Number(radiusM),
     };
     input.notes = notes.trim();
-    input.needed_by = neededBy ? new Date(neededBy).toISOString() : null;
+    input.needed_by = neededBy ? neededBy.toISOString() : null;
 
     try {
       const saved = await onSubmit(input);
@@ -171,12 +165,7 @@ export default function RequestForm({
               {t("newRequest.optional")}
             </span>
           </Label>
-          <Input
-            id="neededBy"
-            type="datetime-local"
-            value={neededBy}
-            onChange={(e) => setNeededBy(e.target.value)}
-          />
+          <DateTimePicker id="neededBy" value={neededBy} onChange={setNeededBy} />
         </div>
 
         <div className="space-y-2">

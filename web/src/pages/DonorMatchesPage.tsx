@@ -9,6 +9,7 @@ import {
   respondToMatch,
 } from "../lib/donor-api";
 import type { DonorMatch } from "../types/donor";
+import { DateTimePicker } from "@/components/DateTimePicker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,7 +21,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 const MATCH_STYLES: Record<DonorMatch["status"], string> = {
@@ -44,7 +44,7 @@ function BookDialog({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [when, setWhen] = useState("");
+  const [when, setWhen] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +53,7 @@ function BookDialog({
     setBusy(true);
     setError(null);
     try {
-      await bookAppointment(matchId, new Date(when).toISOString());
+      await bookAppointment(matchId, when.toISOString());
       setOpen(false);
       onBooked();
     } catch (err) {
@@ -74,12 +74,7 @@ function BookDialog({
         </DialogHeader>
         <div className="space-y-2">
           <Label htmlFor="when">{t("donorMatches.slot")}</Label>
-          <Input
-            id="when"
-            type="datetime-local"
-            value={when}
-            onChange={(e) => setWhen(e.target.value)}
-          />
+          <DateTimePicker id="when" value={when} onChange={setWhen} />
         </div>
         {error && (
           <p role="alert" className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-sm">

@@ -13,6 +13,10 @@
     "showPassword": "პაროლის ჩვენება",
     "hidePassword": "პაროლის დამალვა"
   },
+  "datepicker": {
+    "pickDate": "აირჩიე თარიღი",
+    "pickDateTime": "აირჩიე თარიღი და დრო"
+  },
   "brand": "სისხლის დონაცია",
   "nav": {
     "dashboard": "მთავარი",

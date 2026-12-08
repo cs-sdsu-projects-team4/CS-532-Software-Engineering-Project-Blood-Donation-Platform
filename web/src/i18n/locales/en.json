@@ -13,6 +13,10 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password"
   },
+  "datepicker": {
+    "pickDate": "Pick a date",
+    "pickDateTime": "Pick date & time"
+  },
   "brand": "Blood Donation",
   "nav": {
     "dashboard": "Dashboard",
