@@ -1,10 +1,35 @@
+import type { ComponentType } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import {
+  Activity,
+  Building2,
+  Calendar,
+  ClipboardList,
+  Droplet,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+
 import { useAuth } from "../auth/useAuth";
 import type { Role } from "../types/auth";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 
 interface NavItem {
   to: string;
-  label: string;
+  labelKey: string;
+  icon: ComponentType<{ className?: string }>;
   end?: boolean;
   roles: Role[];
 }
@@ -12,41 +37,45 @@ interface NavItem {
 const navItems: NavItem[] = [
   {
     to: "/",
-    label: "Dashboard",
+    labelKey: "nav.dashboard",
+    icon: LayoutDashboard,
     end: true,
     roles: ["clinic_employee", "clinic_admin", "system_admin", "donor"],
   },
   {
     to: "/requests",
-    label: "Requests",
+    labelKey: "nav.requests",
+    icon: ClipboardList,
     roles: ["clinic_employee", "clinic_admin"],
   },
   {
     to: "/appointments",
-    label: "Appointments",
+    labelKey: "nav.appointments",
+    icon: Calendar,
     roles: ["clinic_employee", "clinic_admin"],
   },
   {
     to: "/admin/clinics",
-    label: "Clinics",
+    labelKey: "nav.clinics",
+    icon: Building2,
     roles: ["system_admin"],
   },
   {
     to: "/admin/activity",
-    label: "Activity",
+    labelKey: "nav.activity",
+    icon: Activity,
     roles: ["system_admin"],
   },
 ];
 
-/** "clinic_admin" -> "Clinic admin" for display. */
-function roleLabel(role: Role): string {
-  const spaced = role.replace(/_/g, " ");
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+function roleLabel(role: Role, t: (k: string) => string): string {
+  return t(`roles.${role}`);
 }
 
 export default function RootLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const visibleItems = user
     ? navItems.filter((item) => item.roles.includes(user.role))
@@ -57,57 +86,112 @@ export default function RootLayout() {
     navigate("/login", { replace: true });
   }
 
+  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+      isActive
+        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+        : "text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-sidebar-foreground",
+    );
+
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
-          <NavLink
-            to="/"
-            className="text-lg font-semibold text-red-700"
-            aria-label="Blood Donation — dashboard"
-          >
-            Blood Donation
-          </NavLink>
-          <nav aria-label="Primary" className="flex flex-wrap gap-4 text-sm">
-            {visibleItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  isActive
-                    ? "font-medium text-red-700"
-                    : "text-gray-600 hover:text-gray-900"
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-          {user && (
-            <div className="ml-auto flex items-center gap-4 text-sm">
-              <span className="text-right leading-tight">
-                <span className="block font-medium text-gray-900">
-                  {user.full_name}
-                </span>
-                <span className="block text-xs text-gray-500">
-                  {roleLabel(user.role)}
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="rounded-md border border-gray-300 px-3 py-1.5 text-gray-700 hover:bg-gray-50"
-              >
-                Sign out
-              </button>
-            </div>
-          )}
+    <div className="bg-muted/30 flex min-h-screen">
+      {/* Sidebar (md and up) */}
+      <aside className="bg-sidebar hidden w-64 shrink-0 flex-col border-r md:flex">
+        <div className="flex h-14 items-center gap-2 border-b px-5">
+          <Droplet className="text-primary size-5 fill-current" />
+          <span className="font-semibold">{t("brand")}</span>
         </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-6 py-8">
-        <Outlet />
-      </main>
+        <nav aria-label="Primary" className="flex flex-col gap-1 p-3">
+          {visibleItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={navLinkClass}
+            >
+              <item.icon className="size-4" />
+              {t(item.labelKey)}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Header */}
+        <header className="bg-background flex h-14 items-center gap-2 border-b px-4 sm:px-6">
+          {/* Mobile nav */}
+          <div className="md:hidden">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label={t("nav.menu")}>
+                  <Menu className="size-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {visibleItems.map((item) => (
+                  <DropdownMenuItem key={item.to} asChild>
+                    <NavLink to={item.to} end={item.end}>
+                      <item.icon className="size-4" />
+                      {t(item.labelKey)}
+                    </NavLink>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          <div className="flex items-center gap-2 md:hidden">
+            <Droplet className="text-primary size-5 fill-current" />
+            <span className="font-semibold">{t("brand")}</span>
+          </div>
+
+          <div className="ml-auto flex items-center gap-1">
+            <LanguageSwitcher />
+            {user && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-2">
+                    <span className="hidden text-left leading-tight sm:block">
+                      <span className="block text-sm font-medium">
+                        {user.full_name}
+                      </span>
+                      <span className="text-muted-foreground block text-xs">
+                        {roleLabel(user.role, t)}
+                      </span>
+                    </span>
+                    <span
+                      className="bg-primary text-primary-foreground flex size-8 items-center justify-center rounded-full text-sm font-medium"
+                      aria-hidden
+                    >
+                      {user.full_name.charAt(0).toUpperCase()}
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel>
+                    <div className="leading-tight">
+                      <div className="font-medium">{user.full_name}</div>
+                      <div className="text-muted-foreground text-xs">
+                        {roleLabel(user.role, t)}
+                      </div>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={handleLogout}>
+                    <LogOut className="size-4" />
+                    {t("common.signOut")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

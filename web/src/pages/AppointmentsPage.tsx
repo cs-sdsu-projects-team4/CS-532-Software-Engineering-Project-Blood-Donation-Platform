@@ -1,5 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import AppointmentStatusBadge from "../components/AppointmentStatusBadge";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
@@ -8,29 +10,24 @@ import {
   updateAppointmentStatus,
 } from "../lib/appointments-api";
 import type { Appointment, AppointmentOutcome } from "../types/appointment";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const OUTCOME_ACTIONS: {
   status: AppointmentOutcome;
-  label: string;
-  className: string;
+  variant: "default" | "secondary" | "outline";
 }[] = [
-  {
-    status: "completed",
-    label: "Completed",
-    className:
-      "bg-green-700 text-white hover:bg-green-800",
-  },
-  {
-    status: "no_show",
-    label: "No show",
-    className:
-      "border border-amber-300 text-amber-800 hover:bg-amber-50",
-  },
-  {
-    status: "cancelled",
-    label: "Cancel",
-    className: "border border-red-300 text-red-700 hover:bg-red-50",
-  },
+  { status: "completed", variant: "default" },
+  { status: "no_show", variant: "secondary" },
+  { status: "cancelled", variant: "outline" },
 ];
 
 function AppointmentRow({
@@ -42,6 +39,7 @@ function AppointmentRow({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   async function record(status: AppointmentOutcome) {
     setBusy(true);
@@ -50,102 +48,111 @@ function AppointmentRow({
       await updateAppointmentStatus(appt.id, status);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not update");
+      setError(err instanceof Error ? err.message : t("appointments.updateError"));
       setBusy(false);
     }
   }
 
   return (
-    <tr className="hover:bg-gray-50">
-      <td className="px-4 py-3 font-medium">#{appt.id}</td>
-      <td className="px-4 py-3">
+    <TableRow>
+      <TableCell className="font-medium">#{appt.id}</TableCell>
+      <TableCell>
         <Link
           to={`/requests/${appt.request_id}`}
-          className="font-medium text-red-700 hover:underline"
+          className="text-primary font-medium hover:underline"
         >
           #{appt.request_id}
         </Link>
-      </td>
-      <td className="px-4 py-3">Donor #{appt.donor_user_id}</td>
-      <td className="px-4 py-3">{formatDateTime(appt.scheduled_at)}</td>
-      <td className="px-4 py-3">
+      </TableCell>
+      <TableCell>{t("appointments.donor", { id: appt.donor_user_id })}</TableCell>
+      <TableCell>{formatDateTime(appt.scheduled_at)}</TableCell>
+      <TableCell>
         <AppointmentStatusBadge status={appt.status} />
-      </td>
-      <td className="px-4 py-3">
+      </TableCell>
+      <TableCell>
         {appt.status === "scheduled" ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {OUTCOME_ACTIONS.map((action) => (
-              <button
+              <Button
                 key={action.status}
-                type="button"
+                size="sm"
+                variant={action.variant}
                 disabled={busy}
                 onClick={() => record(action.status)}
-                className={`rounded-md px-2.5 py-1 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-60 ${action.className}`}
               >
-                {action.label}
-              </button>
+                {t(`appointments.outcome.${action.status}`)}
+              </Button>
             ))}
             {error && (
-              <span role="alert" className="text-xs text-red-700">
+              <span role="alert" className="text-destructive text-xs">
                 {error}
               </span>
             )}
           </div>
         ) : (
-          <span className="text-xs text-gray-400">—</span>
+          <span className="text-muted-foreground text-xs">
+            {t("common.none")}
+          </span>
         )}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
 export default function AppointmentsPage() {
   const load = useCallback(() => listClinicAppointments(), []);
   const { data, error, loading, reload } = useAsync(load);
+  const { t } = useTranslation();
 
   return (
     <section>
-      <h1 className="text-2xl font-semibold">Appointments</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">
+        {t("appointments.title")}
+      </h1>
 
-      {loading && <p className="mt-6 text-gray-500">Loading…</p>}
+      {loading && (
+        <p className="text-muted-foreground mt-6" role="status">
+          {t("common.loading")}
+        </p>
+      )}
 
       {error && !loading && (
-        <div className="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
           {error}{" "}
           <button
             type="button"
             onClick={reload}
             className="font-medium underline hover:no-underline"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
 
       {!loading && !error && data && data.length === 0 && (
-        <p className="mt-6 text-gray-500">No appointments booked yet.</p>
+        <p className="text-muted-foreground mt-6">{t("appointments.empty")}</p>
       )}
 
       {!loading && !error && data && data.length > 0 && (
-        <div className="mt-6 overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">ID</th>
-                <th className="px-4 py-3 font-medium">Request</th>
-                <th className="px-4 py-3 font-medium">Donor</th>
-                <th className="px-4 py-3 font-medium">Scheduled</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Record outcome</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
+        <Card className="mt-6 overflow-hidden py-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("appointments.col.id")}</TableHead>
+                <TableHead>{t("appointments.col.request")}</TableHead>
+                <TableHead>{t("appointments.col.donor")}</TableHead>
+                <TableHead>{t("appointments.col.scheduled")}</TableHead>
+                <TableHead>{t("appointments.col.status")}</TableHead>
+                <TableHead>{t("appointments.col.recordOutcome")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((appt) => (
                 <AppointmentRow key={appt.id} appt={appt} onChanged={reload} />
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </section>
   );

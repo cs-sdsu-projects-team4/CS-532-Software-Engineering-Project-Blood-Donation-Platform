@@ -1,0 +1,230 @@
+{
+  "common": {
+    "loading": "Loading…",
+    "retry": "Retry",
+    "cancel": "Cancel",
+    "back": "Back",
+    "none": "—",
+    "signOut": "Sign out",
+    "language": "Language"
+  },
+  "brand": "Blood Donation",
+  "nav": {
+    "dashboard": "Dashboard",
+    "requests": "Requests",
+    "appointments": "Appointments",
+    "clinics": "Clinics",
+    "activity": "Activity",
+    "menu": "Menu"
+  },
+  "roles": {
+    "donor": "Donor",
+    "clinic_employee": "Clinic employee",
+    "clinic_admin": "Clinic admin",
+    "system_admin": "System admin"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Access the clinic and admin dashboard.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…"
+  },
+  "dashboard": {
+    "welcome": "Welcome back, {{name}}",
+    "subtitle": "Here's what you can do with your account.",
+    "noTools": "Your account doesn't have dashboard tools assigned. Donors manage donations from the mobile app.",
+    "requests": { "title": "Blood requests", "desc": "Review open requests and track their status." },
+    "newRequest": { "title": "New request", "desc": "Raise a request and match nearby eligible donors." },
+    "appointments": { "title": "Appointments", "desc": "See booked slots and record donation outcomes." },
+    "clinics": { "title": "Clinics", "desc": "Provision clinics and manage their staff accounts." },
+    "activity": { "title": "Activity log", "desc": "Audit recent actions across the platform." }
+  },
+  "urgency": {
+    "routine": "Routine",
+    "urgent": "Urgent",
+    "critical": "Critical"
+  },
+  "requestStatus": {
+    "pending_approval": "Pending approval",
+    "approved": "Approved",
+    "fulfilled": "Fulfilled",
+    "cancelled": "Cancelled",
+    "expired": "Expired"
+  },
+  "requests": {
+    "title": "Requests",
+    "new": "New request",
+    "empty": "No requests yet. Create one to get started.",
+    "col": {
+      "id": "ID",
+      "bloodType": "Blood type",
+      "units": "Units",
+      "urgency": "Urgency",
+      "status": "Status",
+      "neededBy": "Needed by",
+      "created": "Created"
+    }
+  },
+  "newRequest": {
+    "title": "New request",
+    "subtitle": "The request starts as pending approval and is matched to donors once a clinic admin approves it.",
+    "bloodType": "Blood type",
+    "select": "Select…",
+    "units": "Units needed",
+    "urgency": "Urgency",
+    "radius": "Search radius (meters)",
+    "radiusHelp": "Defaults to 10,000 m (10 km). Donors are matched within this radius of the clinic.",
+    "neededBy": "Needed by",
+    "notes": "Notes",
+    "optional": "(optional)",
+    "submit": "Create request",
+    "submitting": "Creating…",
+    "errorBloodType": "Please choose a blood type",
+    "errorGeneric": "Unable to create request"
+  },
+  "requestDetail": {
+    "back": "← Back to requests",
+    "title": "Request #{{id}}",
+    "bloodType": "Blood type",
+    "unitsNeeded": "Units needed",
+    "urgency": "Urgency",
+    "searchRadius": "Search radius",
+    "neededBy": "Needed by",
+    "notes": "Notes",
+    "location": "Location",
+    "clinicDefault": "Clinic default",
+    "approved": "Approved",
+    "approvedBy": "by #{{id}} on {{date}}",
+    "created": "Created",
+    "createdBy": "{{date}} (by #{{id}})",
+    "lastUpdated": "Last updated",
+    "approveMatch": "Approve & match",
+    "markFulfilled": "Mark fulfilled",
+    "cancelRequest": "Cancel request",
+    "approvedResult_one": "Approved — {{count}} donor matched.",
+    "approvedResult_other": "Approved — {{count}} donors matched.",
+    "fulfilledMsg": "Request marked fulfilled.",
+    "cancelledMsg": "Request cancelled.",
+    "actionFailed": "Action failed"
+  },
+  "matches": {
+    "title": "Matched donors",
+    "empty": "No donors were matched for this request.",
+    "col": {
+      "donor": "Donor",
+      "contact": "Contact",
+      "distance": "Distance",
+      "status": "Status",
+      "responded": "Responded"
+    }
+  },
+  "matchStatus": {
+    "notified": "Notified",
+    "accepted": "Accepted",
+    "declined": "Declined",
+    "expired": "Expired"
+  },
+  "appointments": {
+    "title": "Appointments",
+    "empty": "No appointments booked yet.",
+    "donor": "Donor #{{id}}",
+    "col": {
+      "id": "ID",
+      "request": "Request",
+      "donor": "Donor",
+      "scheduled": "Scheduled",
+      "status": "Status",
+      "recordOutcome": "Record outcome"
+    },
+    "outcome": {
+      "completed": "Completed",
+      "no_show": "No show",
+      "cancelled": "Cancel"
+    },
+    "updateError": "Could not update"
+  },
+  "appointmentStatus": {
+    "scheduled": "Scheduled",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "no_show": "No show"
+  },
+  "clinics": {
+    "title": "Clinics",
+    "new": "New clinic",
+    "empty": "No clinics yet. Create one to get started.",
+    "col": {
+      "id": "ID",
+      "name": "Name",
+      "contact": "Contact",
+      "address": "Address",
+      "created": "Created"
+    }
+  },
+  "newClinic": {
+    "title": "New clinic",
+    "subtitle": "A location and coordinates let the backend default new requests to this clinic and match donors nearby.",
+    "name": "Name",
+    "contactEmail": "Contact email",
+    "contactPhone": "Contact phone",
+    "address": "Address",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "optional": "(optional)",
+    "submit": "Create clinic",
+    "submitting": "Creating…",
+    "errorName": "Please enter a clinic name",
+    "errorLatLng": "Provide both latitude and longitude, or neither",
+    "errorGeneric": "Unable to create clinic"
+  },
+  "clinicDetail": {
+    "back": "← Back to clinics",
+    "contactEmail": "Contact email",
+    "contactPhone": "Contact phone",
+    "address": "Address",
+    "location": "Location",
+    "created": "Created",
+    "staff": "Staff",
+    "staffEmpty": "No staff accounts yet for this clinic.",
+    "col": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "added": "Added"
+    }
+  },
+  "addMember": {
+    "title": "Add staff",
+    "subtitle": "Creates a login for this clinic. Share the password with the staff member so they can sign in.",
+    "fullName": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "role": "Role",
+    "password": "Temporary password",
+    "passwordHelp": "At least 8 characters.",
+    "optional": "(optional)",
+    "submit": "Add staff member",
+    "submitting": "Adding…",
+    "errorGeneric": "Unable to add staff"
+  },
+  "activity": {
+    "title": "Activity log",
+    "subtitle": "The {{count}} most recent actions across the platform, newest first.",
+    "empty": "No activity recorded yet.",
+    "system": "System",
+    "user": "User #{{id}}",
+    "col": {
+      "time": "Time",
+      "action": "Action",
+      "actor": "Actor",
+      "entity": "Entity"
+    }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "The page you're looking for doesn't exist.",
+    "back": "Back to dashboard"
+  }
+}

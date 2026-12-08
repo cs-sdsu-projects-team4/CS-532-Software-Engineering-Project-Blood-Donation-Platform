@@ -1,25 +1,27 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
+
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import { listRequestMatches } from "../lib/requests-api";
 import type { MatchStatus } from "../types/match";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const MATCH_STYLES: Record<MatchStatus, string> = {
-  notified: "bg-amber-100 text-amber-800",
-  accepted: "bg-green-100 text-green-800",
-  declined: "bg-red-100 text-red-700",
-  expired: "bg-gray-100 text-gray-500",
+  notified: "border-amber-200 bg-amber-50 text-amber-700",
+  accepted: "border-green-200 bg-green-50 text-green-700",
+  declined: "border-red-200 bg-red-50 text-red-700",
+  expired: "border-border bg-muted text-muted-foreground",
 };
-
-function MatchStatusBadge({ status }: { status: MatchStatus }) {
-  return (
-    <span
-      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${MATCH_STYLES[status]}`}
-    >
-      {status}
-    </span>
-  );
-}
 
 function formatDistance(meters: number | null): string {
   if (meters == null) {
@@ -37,71 +39,80 @@ export default function MatchList({ requestId }: { requestId: number }) {
     [requestId],
   );
   const { data, error, loading, reload } = useAsync(load);
+  const { t } = useTranslation();
 
   return (
     <section className="mt-8">
-      <h2 className="text-lg font-semibold">Matched donors</h2>
+      <h2 className="text-lg font-semibold">{t("matches.title")}</h2>
 
-      {loading && <p className="mt-3 text-sm text-gray-500">Loading…</p>}
+      {loading && (
+        <p className="text-muted-foreground mt-3 text-sm" role="status">
+          {t("common.loading")}
+        </p>
+      )}
 
       {error && !loading && (
-        <div className="mt-3 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="bg-destructive/10 text-destructive mt-3 rounded-md px-4 py-3 text-sm">
           {error}{" "}
           <button
             type="button"
             onClick={reload}
             className="font-medium underline hover:no-underline"
           >
-            Retry
+            {t("common.retry")}
           </button>
         </div>
       )}
 
       {!loading && !error && data && data.length === 0 && (
-        <p className="mt-3 text-sm text-gray-500">
-          No donors were matched for this request.
+        <p className="text-muted-foreground mt-3 text-sm">
+          {t("matches.empty")}
         </p>
       )}
 
       {!loading && !error && data && data.length > 0 && (
-        <div className="mt-3 overflow-x-auto rounded-lg border border-gray-200 bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 text-xs uppercase text-gray-500">
-              <tr>
-                <th className="px-4 py-3 font-medium">Donor</th>
-                <th className="px-4 py-3 font-medium">Contact</th>
-                <th className="px-4 py-3 font-medium">Distance</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Responded</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
+        <Card className="mt-3 overflow-hidden py-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("matches.col.donor")}</TableHead>
+                <TableHead>{t("matches.col.contact")}</TableHead>
+                <TableHead>{t("matches.col.distance")}</TableHead>
+                <TableHead>{t("matches.col.status")}</TableHead>
+                <TableHead>{t("matches.col.responded")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.map((match) => (
-                <tr key={match.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium">{match.full_name}</td>
-                  <td className="px-4 py-3">
+                <TableRow key={match.id}>
+                  <TableCell className="font-medium">
+                    {match.full_name}
+                  </TableCell>
+                  <TableCell>
                     <a
                       href={`mailto:${match.email}`}
-                      className="text-red-700 hover:underline"
+                      className="text-primary hover:underline"
                     >
                       {match.email}
                     </a>
                     {match.phone && (
-                      <span className="block text-gray-500">{match.phone}</span>
+                      <span className="text-muted-foreground block">
+                        {match.phone}
+                      </span>
                     )}
-                  </td>
-                  <td className="px-4 py-3">{formatDistance(match.distance_m)}</td>
-                  <td className="px-4 py-3">
-                    <MatchStatusBadge status={match.status} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {formatDateTime(match.responded_at)}
-                  </td>
-                </tr>
+                  </TableCell>
+                  <TableCell>{formatDistance(match.distance_m)}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={MATCH_STYLES[match.status]}>
+                      {t(`matchStatus.${match.status}`)}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>{formatDateTime(match.responded_at)}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
     </section>
   );

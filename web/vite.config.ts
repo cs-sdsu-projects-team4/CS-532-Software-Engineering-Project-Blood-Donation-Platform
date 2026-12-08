@@ -12,6 +12,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    resolve: {
+      // "@" -> project-root /src, so shadcn/ui and app code import from "@/...".
+      alias: { "@": "/src" },
+    },
     server: {
       port: 5173,
       // Proxy API calls to the Go backend during local development so the

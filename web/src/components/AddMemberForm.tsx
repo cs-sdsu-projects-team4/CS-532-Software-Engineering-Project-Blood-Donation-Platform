@@ -1,16 +1,23 @@
 import { useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+
 import { createClinicMember } from "../lib/admin-api";
 import {
   STAFF_ROLES,
   type CreateMemberInput,
   type StaffRole,
 } from "../types/clinic";
-
-/** "clinic_admin" -> "Clinic admin" for the role dropdown. */
-function roleLabel(role: StaffRole): string {
-  const spaced = role.replace(/_/g, " ");
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function AddMemberForm({
   clinicId,
@@ -19,6 +26,7 @@ export default function AddMemberForm({
   clinicId: number;
   onCreated: () => void;
 }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -50,102 +58,104 @@ export default function AddMemberForm({
       setRole("clinic_employee");
       onCreated();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to add staff");
+      setError(err instanceof Error ? err.message : t("addMember.errorGeneric"));
     } finally {
       setSubmitting(false);
     }
   }
 
-  const fieldClass =
-    "mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-red-500 focus:outline-none focus:ring-1 focus:ring-red-500";
-
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="mt-4 rounded-lg border border-gray-200 bg-white p-5"
-    >
-      <h3 className="text-sm font-semibold text-gray-900">Add staff</h3>
-      <p className="mt-1 text-xs text-gray-500">
-        Creates a login for this clinic. Share the password with the staff
-        member so they can sign in.
-      </p>
-
-      {error && (
-        <p
-          role="alert"
-          className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {error}
+    <Card className="mt-4">
+      <CardHeader>
+        <CardTitle className="text-sm">{t("addMember.title")}</CardTitle>
+        <p className="text-muted-foreground text-xs">
+          {t("addMember.subtitle")}
         </p>
-      )}
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm font-medium text-gray-700">
-          Full name
-          <input
-            type="text"
-            required
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
-        <label className="block text-sm font-medium text-gray-700">
-          Email
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
-        <label className="block text-sm font-medium text-gray-700">
-          Phone <span className="font-normal text-gray-400">(optional)</span>
-          <input
-            type="tel"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className={fieldClass}
-          />
-        </label>
-        <label className="block text-sm font-medium text-gray-700">
-          Role
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as StaffRole)}
-            className={fieldClass}
+      </CardHeader>
+      <CardContent>
+        {error && (
+          <p
+            role="alert"
+            className="bg-destructive/10 text-destructive mb-3 rounded-md px-3 py-2 text-sm"
           >
-            {STAFF_ROLES.map((r) => (
-              <option key={r} value={r}>
-                {roleLabel(r)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-medium text-gray-700 sm:col-span-2">
-          Temporary password
-          <input
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={fieldClass}
-          />
-          <span className="mt-1 block text-xs font-normal text-gray-500">
-            At least 8 characters.
-          </span>
-        </label>
-      </div>
+            {error}
+          </p>
+        )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="mt-4 rounded-md bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {submitting ? "Adding…" : "Add staff member"}
-      </button>
-    </form>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="fullName">{t("addMember.fullName")}</Label>
+              <Input
+                id="fullName"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="memberEmail">{t("addMember.email")}</Label>
+              <Input
+                id="memberEmail"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="memberPhone">
+                {t("addMember.phone")}{" "}
+                <span className="text-muted-foreground font-normal">
+                  {t("addMember.optional")}
+                </span>
+              </Label>
+              <Input
+                id="memberPhone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="memberRole">{t("addMember.role")}</Label>
+              <Select
+                value={role}
+                onValueChange={(v) => setRole(v as StaffRole)}
+              >
+                <SelectTrigger id="memberRole" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STAFF_ROLES.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {t(`roles.${r}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="memberPassword">{t("addMember.password")}</Label>
+              <Input
+                id="memberPassword"
+                type="password"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+              <p className="text-muted-foreground text-xs">
+                {t("addMember.passwordHelp")}
+              </p>
+            </div>
+          </div>
+
+          <Button type="submit" disabled={submitting}>
+            {submitting ? t("addMember.submitting") : t("addMember.submit")}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
