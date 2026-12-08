@@ -87,6 +87,7 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 				r.Post("/requests", api.createRequest)
 				r.Get("/requests", api.listClinicRequests)
 				r.Get("/requests/{id}", api.getRequest)
+				r.Patch("/requests/{id}", api.updateRequest)
 				r.Get("/requests/{id}/matches", api.listRequestMatches)
 				r.Post("/requests/{id}/cancel", api.cancelRequest)
 				r.Post("/requests/{id}/fulfill", api.fulfillRequest)
@@ -111,10 +112,14 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 				r.Post("/admin/clinics", api.createClinic)
 				r.Get("/admin/clinics", api.listClinics)
 				r.Get("/admin/clinics/{id}", api.getClinic)
+				r.Patch("/admin/clinics/{id}", api.updateClinic)
+				r.Delete("/admin/clinics/{id}", api.deleteClinic)
 
 				// Clinic staff provisioning (clinic_employee / clinic_admin).
 				r.Post("/admin/clinics/{id}/members", api.createClinicMember)
 				r.Get("/admin/clinics/{id}/members", api.listClinicMembers)
+				r.Patch("/admin/clinics/{id}/members/{userId}", api.updateClinicMember)
+				r.Delete("/admin/clinics/{id}/members/{userId}", api.removeClinicMember)
 
 				// Audit feed (FR-13): recent, or filtered by entity.
 				r.Get("/admin/activity", api.listActivity)

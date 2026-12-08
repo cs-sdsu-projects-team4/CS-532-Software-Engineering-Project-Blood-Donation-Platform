@@ -95,6 +95,76 @@ func (h *apiHandler) getClinic(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, toClinicResponse(c))
 }
 
+// updateClinic handles PATCH /api/v1/admin/clinics/{id} (system_admin). Edits a
+// clinic's details and recomputes its PostGIS location from the coordinates.
+func (h *apiHandler) updateClinic(w http.ResponseWriter, r *http.Request) {
+	id, _ := auth.IdentityFromContext(r.Context())
+	clinicID, ok := parseIDParam(w, r, "id")
+	if !ok {
+		return
+	}
+	var body createClinicBody
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	if strings.TrimSpace(body.Name) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "name is required")
+		return
+	}
+	if body.ContactEmail != "" {
+		if _, ok := validEmail(body.ContactEmail); !ok {
+			writeError(w, http.StatusBadRequest, "invalid_request", "contact_email is not a valid email")
+			return
+		}
+	}
+	if msg, ok := checkLatLng(body.Latitude, body.Longitude); !ok {
+		writeError(w, http.StatusBadRequest, "invalid_request", msg)
+		return
+	}
+
+	updated, err := h.queries.UpdateClinic(r.Context(), store.UpdateClinicParams{
+		Name:         strings.TrimSpace(body.Name),
+		ContactEmail: optText(body.ContactEmail),
+		ContactPhone: optText(body.ContactPhone),
+		Address:      optText(body.Address),
+		Latitude:     optFloat(body.Latitude),
+		Longitude:    optFloat(body.Longitude),
+		ID:           clinicID,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "not_found", "clinic not found")
+			return
+		}
+		h.serverError(w, "update clinic", err)
+		return
+	}
+	h.logActivity(r.Context(), id.UserID, "clinic.updated", "clinic", updated.ID, nil)
+	writeJSON(w, http.StatusOK, toClinicResponse(store.GetClinicRow(updated)))
+}
+
+// deleteClinic handles DELETE /api/v1/admin/clinics/{id} (system_admin). Clinics
+// are soft-deleted (deleted_at stamped) so their requests and history survive;
+// reads filter them out. Deleting an already-deleted clinic is a 404.
+func (h *apiHandler) deleteClinic(w http.ResponseWriter, r *http.Request) {
+	id, _ := auth.IdentityFromContext(r.Context())
+	clinicID, ok := parseIDParam(w, r, "id")
+	if !ok {
+		return
+	}
+	deletedID, err := h.queries.SoftDeleteClinic(r.Context(), clinicID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "not_found", "clinic not found")
+			return
+		}
+		h.serverError(w, "delete clinic", err)
+		return
+	}
+	h.logActivity(r.Context(), id.UserID, "clinic.deleted", "clinic", deletedID, nil)
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // validStaffRoles are the roles a clinic member may hold. donor/system_admin are
 // not clinic staff and are rejected here.
 var validStaffRoles = map[string]bool{"clinic_employee": true, "clinic_admin": true}
@@ -238,6 +308,85 @@ func (h *apiHandler) listClinicMembers(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// updateMemberBody changes a staff member's clinic role.
+type updateMemberBody struct {
+	Role string `json:"role"` // clinic_employee or clinic_admin
+}
+
+// updateClinicMember handles PATCH /api/v1/admin/clinics/{id}/members/{userId}
+// (system_admin) — change a staff member's clinic role.
+func (h *apiHandler) updateClinicMember(w http.ResponseWriter, r *http.Request) {
+	actor, _ := auth.IdentityFromContext(r.Context())
+	clinicID, ok := parseIDParam(w, r, "id")
+	if !ok {
+		return
+	}
+	userID, ok := parseIDParam(w, r, "userId")
+	if !ok {
+		return
+	}
+	var body updateMemberBody
+	if !decodeJSON(w, r, &body) {
+		return
+	}
+	if !validStaffRoles[body.Role] {
+		writeError(w, http.StatusBadRequest, "invalid_request", "role must be clinic_employee or clinic_admin")
+		return
+	}
+
+	member, err := h.queries.UpdateClinicMemberRole(r.Context(), store.UpdateClinicMemberRoleParams{
+		Role:     store.UserRole(body.Role),
+		ClinicID: clinicID,
+		UserID:   userID,
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "not_found", "clinic member not found")
+			return
+		}
+		h.serverError(w, "update clinic member", err)
+		return
+	}
+	h.logActivity(r.Context(), actor.UserID, "clinic.member_role_updated", "clinic", clinicID, nil)
+	writeJSON(w, http.StatusOK, clinicMemberResponse{
+		ID:        member.ID,
+		ClinicID:  member.ClinicID,
+		UserID:    member.UserID,
+		Role:      string(member.Role),
+		FullName:  member.FullName,
+		Email:     member.Email,
+		CreatedAt: tsString(member.CreatedAt),
+	})
+}
+
+// removeClinicMember handles DELETE /api/v1/admin/clinics/{id}/members/{userId}
+// (system_admin) — removes a staff member's clinic access. The user account
+// itself is left intact.
+func (h *apiHandler) removeClinicMember(w http.ResponseWriter, r *http.Request) {
+	actor, _ := auth.IdentityFromContext(r.Context())
+	clinicID, ok := parseIDParam(w, r, "id")
+	if !ok {
+		return
+	}
+	userID, ok := parseIDParam(w, r, "userId")
+	if !ok {
+		return
+	}
+	if _, err := h.queries.RemoveClinicMember(r.Context(), store.RemoveClinicMemberParams{
+		ClinicID: clinicID,
+		UserID:   userID,
+	}); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "not_found", "clinic member not found")
+			return
+		}
+		h.serverError(w, "remove clinic member", err)
+		return
+	}
+	h.logActivity(r.Context(), actor.UserID, "clinic.member_removed", "clinic", clinicID, nil)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // listActivity handles GET /api/v1/admin/activity (system_admin) — the audit feed
