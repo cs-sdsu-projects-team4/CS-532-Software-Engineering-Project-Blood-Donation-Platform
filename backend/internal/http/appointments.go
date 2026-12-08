@@ -12,15 +12,16 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// bookBody is the chosen clinic slot to fill (#11).
+// bookBody carries whichever the clinic's booking mode needs: a slot_id (slots
+// mode) or a scheduled_at (anytime/recurring modes).
 type bookBody struct {
-	SlotID int64 `json:"slot_id"`
+	SlotID      int64  `json:"slot_id"`
+	ScheduledAt string `json:"scheduled_at"` // RFC3339
 }
 
 // bookAppointment handles POST /api/v1/donor/matches/{id}/appointment (FR-11).
-// The donor must have accepted the match first, then picks one of the clinic's
-// published open slots. The partial unique index on the slot rejects a race
-// double-booking → 409.
+// The donor must have accepted the match first; what they send depends on the
+// clinic's booking mode (#3): a slot, a free time, or a time within open hours.
 func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 	id, _ := auth.IdentityFromContext(r.Context())
 	matchID, ok := parseIDParam(w, r, "id")
@@ -29,10 +30,6 @@ func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 	}
 	var body bookBody
 	if !decodeJSON(w, r, &body) {
-		return
-	}
-	if body.SlotID <= 0 {
-		writeError(w, http.StatusBadRequest, "invalid_request", "slot_id is required")
 		return
 	}
 
@@ -73,34 +70,80 @@ func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	slot, err := h.queries.GetAppointmentSlot(r.Context(), body.SlotID)
+	// What the donor must supply depends on the clinic's booking mode (#3).
+	mode, err := h.queries.GetClinicBookingMode(r.Context(), req.ClinicID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			writeError(w, http.StatusNotFound, "not_found", "slot not found")
+		h.serverError(w, "get booking mode", err)
+		return
+	}
+
+	var scheduledAt pgtype.Timestamptz
+	var slotID pgtype.Int8
+
+	switch mode {
+	case store.BookingModeSlots:
+		if body.SlotID <= 0 {
+			writeError(w, http.StatusBadRequest, "invalid_request", "slot_id is required")
 			return
 		}
-		h.serverError(w, "get slot", err)
-		return
-	}
-	if slot.ClinicID != req.ClinicID {
-		writeError(w, http.StatusBadRequest, "invalid_request", "that slot is not at this clinic")
-		return
-	}
-	if slot.StartsAt.Time.Before(time.Now()) {
-		writeError(w, http.StatusBadRequest, "invalid_request", "that slot is in the past")
-		return
+		slot, err := h.queries.GetAppointmentSlot(r.Context(), body.SlotID)
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				writeError(w, http.StatusNotFound, "not_found", "slot not found")
+				return
+			}
+			h.serverError(w, "get slot", err)
+			return
+		}
+		if slot.ClinicID != req.ClinicID {
+			writeError(w, http.StatusBadRequest, "invalid_request", "that slot is not at this clinic")
+			return
+		}
+		if slot.StartsAt.Time.Before(time.Now()) {
+			writeError(w, http.StatusBadRequest, "invalid_request", "that slot is in the past")
+			return
+		}
+		scheduledAt = slot.StartsAt
+		slotID = pgtype.Int8{Int64: slot.ID, Valid: true}
+
+	default: // anytime and recurring both supply a free scheduled_at
+		at, ok := parseOptionalTime(w, &body.ScheduledAt)
+		if !ok {
+			return
+		}
+		if !at.Valid {
+			writeError(w, http.StatusBadRequest, "invalid_request", "scheduled_at is required")
+			return
+		}
+		if at.Time.Before(time.Now()) {
+			writeError(w, http.StatusBadRequest, "invalid_request", "scheduled_at must be in the future")
+			return
+		}
+		if mode == store.BookingModeRecurring {
+			hours, err := h.queries.ListClinicHours(r.Context(), req.ClinicID)
+			if err != nil {
+				h.serverError(w, "list clinic hours", err)
+				return
+			}
+			if !withinClinicHours(hours, at.Time) {
+				writeError(w, http.StatusBadRequest, "outside_hours",
+					"that time is outside the clinic's open hours")
+				return
+			}
+		}
+		scheduledAt = at
 	}
 
 	appt, err := h.queries.CreateAppointment(r.Context(), store.CreateAppointmentParams{
 		RequestID:   match.RequestID,
 		DonorUserID: id.UserID,
 		ClinicID:    req.ClinicID,
-		ScheduledAt: slot.StartsAt,
-		SlotID:      pgtype.Int8{Int64: slot.ID, Valid: true},
+		ScheduledAt: scheduledAt,
+		SlotID:      slotID,
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
-			writeError(w, http.StatusConflict, "slot_taken", "that slot was just booked by someone else")
+			writeError(w, http.StatusConflict, "slot_taken", "that time was just booked by someone else")
 			return
 		}
 		h.serverError(w, "create appointment", err)
@@ -266,6 +309,21 @@ func writeAppointments(w http.ResponseWriter, rows []store.Appointment) {
 		out = append(out, toAppointmentResponse(a))
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// withinClinicHours reports whether at falls inside the clinic's open hours for
+// its weekday. Compared in the server's local time — adequate for the single-
+// timezone course prototype (proper per-clinic timezones are future work).
+func withinClinicHours(hours []store.ClinicHour, at time.Time) bool {
+	local := at.Local()
+	wd := int16(local.Weekday()) // time.Weekday: Sunday=0 .. Saturday=6
+	minute := int32(local.Hour()*60 + local.Minute())
+	for _, h := range hours {
+		if h.Weekday == wd && minute >= h.OpensMinute && minute < h.ClosesMinute {
+			return true
+		}
+	}
+	return false
 }
 
 // isUniqueViolation reports whether err is a Postgres unique-constraint violation

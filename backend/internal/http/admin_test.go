@@ -81,7 +81,7 @@ func TestCreateClinicMemberValidation(t *testing.T) {
 	valid := func() map[string]any {
 		return map[string]any{
 			"email": "staff1@clinic.example", "password": "password123",
-			"full_name": "Staff One", "role": "clinic_employee",
+			"full_name": "Staff One", "phone": "+15550000", "role": "clinic_employee",
 		}
 	}
 

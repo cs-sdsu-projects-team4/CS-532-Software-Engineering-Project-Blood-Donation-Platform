@@ -206,6 +206,10 @@ func (h *apiHandler) createClinicMember(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, "invalid_request", "full_name is required")
 		return
 	}
+	if strings.TrimSpace(body.Phone) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "phone is required")
+		return
+	}
 	if !validStaffRoles[body.Role] {
 		writeError(w, http.StatusBadRequest, "invalid_request", "role must be clinic_employee or clinic_admin")
 		return

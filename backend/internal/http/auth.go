@@ -54,6 +54,10 @@ func (h *apiHandler) registerDonor(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "full_name is required")
 		return
 	}
+	if strings.TrimSpace(req.Phone) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "phone is required")
+		return
+	}
 	// FR-01: registration requires an 18-or-older self declaration.
 	if !req.Age18OrOlder {
 		writeError(w, http.StatusBadRequest, "invalid_request",

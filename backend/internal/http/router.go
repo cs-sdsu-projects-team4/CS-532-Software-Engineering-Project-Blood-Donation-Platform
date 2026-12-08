@@ -73,7 +73,7 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 				// Matches & scheduling for the donor (FR-10, FR-11).
 				r.Get("/donor/matches", api.listMyMatches)
 				r.Post("/donor/matches/{id}/respond", api.respondToMatch)
-				r.Get("/donor/matches/{id}/appointment-slots", api.listMatchSlots)
+				r.Get("/donor/matches/{id}/booking-options", api.matchBookingOptions)
 				r.Post("/donor/matches/{id}/appointment", api.bookAppointment)
 				r.Get("/donor/appointments", api.listMyAppointments)
 				r.Patch("/donor/appointments/{id}", api.cancelMyAppointment)
@@ -103,6 +103,10 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 				// Clinic-side appointment views and outcomes (FR-11).
 				r.Get("/appointments", api.listClinicAppointments)
 				r.Patch("/appointments/{id}", api.updateClinicAppointment)
+
+				// Booking availability: mode + recurring hours (#3).
+				r.Get("/clinic/availability", api.getClinicAvailability)
+				r.Put("/clinic/availability", api.putClinicAvailability)
 
 				// Bookable slot management (#11).
 				r.Post("/slots", api.createClinicSlot)

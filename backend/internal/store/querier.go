@@ -56,6 +56,7 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
 	// Removes a slot the clinic owns, unless it currently holds a booking.
 	DeleteAppointmentSlot(ctx context.Context, arg DeleteAppointmentSlotParams) (int64, error)
+	DeleteClinicHours(ctx context.Context, clinicID int64) error
 	DeletePushToken(ctx context.Context, arg DeletePushTokenParams) error
 	// A donor may hold at most one upcoming appointment at a time (FR-11 / rule:
 	// one active booking). Cancelled/completed/no_show don't count.
@@ -65,6 +66,8 @@ type Querier interface {
 	GetAppointmentSlot(ctx context.Context, id int64) (AppointmentSlot, error)
 	GetBloodRequest(ctx context.Context, id int64) (GetBloodRequestRow, error)
 	GetClinic(ctx context.Context, id int64) (GetClinicRow, error)
+	// Explicit SQL for clinic booking mode + recurring weekly hours (#3).
+	GetClinicBookingMode(ctx context.Context, id int64) (BookingMode, error)
 	// Returns the clinic a staff user belongs to and their clinic role. Used by the
 	// clinic RBAC checks; a user staffs at most one clinic in the MVP.
 	GetClinicMembershipByUser(ctx context.Context, userID int64) (ClinicMember, error)
@@ -76,10 +79,12 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id int64) (GetUserByIDRow, error)
 	// Current password hash for the caller, used to verify before a password change.
 	GetUserCredentials(ctx context.Context, id int64) (GetUserCredentialsRow, error)
+	InsertClinicHours(ctx context.Context, arg InsertClinicHoursParams) (ClinicHour, error)
 	ListActivityLogsForEntity(ctx context.Context, arg ListActivityLogsForEntityParams) ([]ActivityLog, error)
 	ListAppointmentsForClinic(ctx context.Context, arg ListAppointmentsForClinicParams) ([]Appointment, error)
 	ListAppointmentsForDonor(ctx context.Context, arg ListAppointmentsForDonorParams) ([]Appointment, error)
 	ListBloodRequestsByClinic(ctx context.Context, arg ListBloodRequestsByClinicParams) ([]ListBloodRequestsByClinicRow, error)
+	ListClinicHours(ctx context.Context, clinicID int64) ([]ClinicHour, error)
 	// Staff of a clinic with their account details (system_admin / clinic_admin view).
 	ListClinicMembers(ctx context.Context, clinicID int64) ([]ListClinicMembersRow, error)
 	// Clinic-staff view: every slot with whether it currently holds a booking.
@@ -125,6 +130,7 @@ type Querier interface {
 	SetAppointmentStatus(ctx context.Context, arg SetAppointmentStatusParams) (Appointment, error)
 	// Generic status transition for terminal states (fulfilled/cancelled/expired).
 	SetBloodRequestStatus(ctx context.Context, arg SetBloodRequestStatusParams) (SetBloodRequestStatusRow, error)
+	SetClinicBookingMode(ctx context.Context, arg SetClinicBookingModeParams) error
 	// Marks a clinic deleted (reads filter it out). Returns the id so a missing or
 	// already-deleted clinic yields no rows (handler maps that to 404).
 	SoftDeleteClinic(ctx context.Context, id int64) (int64, error)

@@ -30,7 +30,8 @@ type fakeStore struct {
 	nextReqID    int64
 	nextClinicID int64
 	nextApptID   int64
-	matchCount   int // how many matches MatchRequestDonors returns
+	matchCount   int               // how many matches MatchRequestDonors returns
+	bookingMode  store.BookingMode // clinic booking mode (defaults to slots)
 }
 
 var _ store.Querier = (*fakeStore)(nil)
@@ -56,6 +57,13 @@ func (f *fakeStore) GetAppointmentSlot(_ context.Context, id int64) (store.Appoi
 		return store.AppointmentSlot{}, pgx.ErrNoRows
 	}
 	return s, nil
+}
+
+func (f *fakeStore) GetClinicBookingMode(_ context.Context, _ int64) (store.BookingMode, error) {
+	if f.bookingMode == "" {
+		return store.BookingModeSlots, nil
+	}
+	return f.bookingMode, nil
 }
 
 func (f *fakeStore) addUser(u store.User) {

@@ -37,6 +37,10 @@ func (h *apiHandler) updateAccount(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "full_name is required")
 		return
 	}
+	if strings.TrimSpace(body.Phone) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "phone is required")
+		return
+	}
 
 	current, err := h.queries.GetUserByID(r.Context(), id.UserID)
 	if err != nil {
