@@ -206,6 +206,10 @@ func (h *apiHandler) createClinicMember(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusBadRequest, "invalid_request", "full_name is required")
 		return
 	}
+	if strings.TrimSpace(body.Phone) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "phone is required")
+		return
+	}
 	if !validStaffRoles[body.Role] {
 		writeError(w, http.StatusBadRequest, "invalid_request", "role must be clinic_employee or clinic_admin")
 		return
@@ -245,6 +249,18 @@ func (h *apiHandler) createClinicMember(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusConflict, "email_taken", "an account with this email already exists")
 		return
 	}
+	phone := optText(body.Phone)
+	if phone.Valid {
+		taken, err := qtx.PhoneExists(ctx, phone)
+		if err != nil {
+			h.serverError(w, "check phone", err)
+			return
+		}
+		if taken {
+			writeError(w, http.StatusConflict, "phone_taken", "an account with this phone already exists")
+			return
+		}
+	}
 
 	role := store.UserRole(body.Role)
 	user, err := qtx.CreateUser(ctx, store.CreateUserParams{
@@ -252,7 +268,7 @@ func (h *apiHandler) createClinicMember(w http.ResponseWriter, r *http.Request) 
 		PasswordHash: hash,
 		Role:         role,
 		FullName:     strings.TrimSpace(body.FullName),
-		Phone:        optText(body.Phone),
+		Phone:        phone,
 	})
 	if err != nil {
 		h.serverError(w, "create staff user", err)
@@ -374,10 +390,19 @@ func (h *apiHandler) removeClinicMember(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	if _, err := h.queries.RemoveClinicMember(r.Context(), store.RemoveClinicMemberParams{
-		ClinicID: clinicID,
-		UserID:   userID,
-	}); err != nil {
+	// Remove the membership AND soft-delete the staff account in one tx, so the
+	// email/phone free up and we never leave a half-removed member (#1).
+	err := h.inTx(r.Context(), func(q store.Querier) error {
+		if _, e := q.RemoveClinicMember(r.Context(), store.RemoveClinicMemberParams{
+			ClinicID: clinicID,
+			UserID:   userID,
+		}); e != nil {
+			return e
+		}
+		_, e := q.SoftDeleteUser(r.Context(), userID)
+		return e
+	})
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			writeError(w, http.StatusNotFound, "not_found", "clinic member not found")
 			return

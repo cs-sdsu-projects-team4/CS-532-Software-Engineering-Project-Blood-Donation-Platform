@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../auth/useAuth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import LocationPicker from "@/components/LocationPicker";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import {
   Select,
   SelectContent,
@@ -82,7 +84,8 @@ export default function RegisterPage() {
 
   return (
     <div className="bg-muted/40 flex min-h-screen flex-col px-4">
-      <div className="flex justify-end py-4">
+      <div className="flex justify-end gap-1 py-4">
+        <ThemeToggle />
         <LanguageSwitcher />
       </div>
       <div className="flex flex-1 items-start justify-center pb-16">
@@ -128,9 +131,8 @@ export default function RegisterPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="password">{t("register.password")}</Label>
-                  <Input
+                  <PasswordInput
                     id="password"
-                    type="password"
                     autoComplete="new-password"
                     required
                     minLength={8}
@@ -139,15 +141,11 @@ export default function RegisterPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone">
-                    {t("register.phone")}{" "}
-                    <span className="text-muted-foreground font-normal">
-                      {t("register.optional")}
-                    </span>
-                  </Label>
+                  <Label htmlFor="phone">{t("register.phone")}</Label>
                   <Input
                     id="phone"
                     type="tel"
+                    required
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                   />

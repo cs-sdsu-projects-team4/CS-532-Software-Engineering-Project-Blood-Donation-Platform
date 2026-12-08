@@ -50,3 +50,14 @@ export interface DonorMatch {
 }
 
 export type MatchDecision = "accept" | "decline";
+
+/** An approved request a donor is eligible for but not yet matched to (#10). */
+export interface OpenRequest {
+  request_id: number;
+  blood_type: string;
+  urgency: string;
+  needed_by: string | null;
+  clinic_id: number;
+  clinic_name: string;
+  distance_m: number | null;
+}

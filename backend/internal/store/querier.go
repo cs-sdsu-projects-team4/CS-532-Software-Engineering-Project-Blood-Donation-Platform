@@ -6,6 +6,8 @@ package store
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
@@ -22,6 +24,8 @@ type Querier interface {
 	// status='scheduled' enforce no double-booking at the DB level; CreateAppointment
 	// surfaces a unique-violation the handler maps to 409 Conflict.
 	CreateAppointment(ctx context.Context, arg CreateAppointmentParams) (Appointment, error)
+	// Explicit SQL for clinic-published bookable appointment slots (#11).
+	CreateAppointmentSlot(ctx context.Context, arg CreateAppointmentSlotParams) (AppointmentSlot, error)
 	// Explicit SQL for blood_requests. latitude/longitude are the request's own
 	// nullable coordinates; when omitted they (and the derived PostGIS `location`)
 	// default to the owning clinic's position, set in the same write so they never
@@ -34,6 +38,10 @@ type Querier interface {
 	// same write. Clinic creation and staff assignment are system_admin actions;
 	// membership drives the clinic RBAC checks used in PR3 (FR-05, FR-06).
 	CreateClinic(ctx context.Context, arg CreateClinicParams) (CreateClinicRow, error)
+	// Donor responds to an OPEN request (#10): records a match in the given state,
+	// but only if the donor is still eligible and within radius. Blood compatibility
+	// is verified in Go before calling. ON CONFLICT keeps one match per request.
+	CreateDonorMatchResponse(ctx context.Context, arg CreateDonorMatchResponseParams) (DonorMatch, error)
 	// Explicit SQL for donor_profiles. latitude/longitude are plain nullable columns
 	// (the source of truth for a donor's position); the PostGIS `location` geography
 	// is derived from them in the same write so they never drift. Reads return the
@@ -44,12 +52,22 @@ type Querier interface {
 	CreateScreeningResponse(ctx context.Context, arg CreateScreeningResponseParams) (ScreeningResponse, error)
 	// Explicit SQL for the `users` table. sqlc reads these annotations and generates
 	// type-safe Go into internal/store. Never hand-edit the generated output.
+	// Reads exclude soft-deleted rows (deleted_at) so a removed account is gone.
 	CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error)
+	// Removes a slot the clinic owns, unless it currently holds a booking.
+	DeleteAppointmentSlot(ctx context.Context, arg DeleteAppointmentSlotParams) (int64, error)
+	DeleteClinicHours(ctx context.Context, clinicID int64) error
 	DeletePushToken(ctx context.Context, arg DeletePushTokenParams) error
+	// A donor may hold at most one upcoming appointment at a time (FR-11 / rule:
+	// one active booking). Cancelled/completed/no_show don't count.
+	DonorHasScheduledAppointment(ctx context.Context, donorUserID int64) (bool, error)
 	EmailExists(ctx context.Context, email string) (bool, error)
 	GetAppointment(ctx context.Context, id int64) (Appointment, error)
+	GetAppointmentSlot(ctx context.Context, id int64) (AppointmentSlot, error)
 	GetBloodRequest(ctx context.Context, id int64) (GetBloodRequestRow, error)
 	GetClinic(ctx context.Context, id int64) (GetClinicRow, error)
+	// Explicit SQL for clinic booking mode + recurring weekly hours (#3).
+	GetClinicBookingMode(ctx context.Context, id int64) (BookingMode, error)
 	// Returns the clinic a staff user belongs to and their clinic role. Used by the
 	// clinic RBAC checks; a user staffs at most one clinic in the MVP.
 	GetClinicMembershipByUser(ctx context.Context, userID int64) (ClinicMember, error)
@@ -57,14 +75,20 @@ type Querier interface {
 	GetDonorProfile(ctx context.Context, userID int64) (GetDonorProfileRow, error)
 	GetLatestScreeningResponse(ctx context.Context, donorUserID int64) (ScreeningResponse, error)
 	// Used by login; this is the ONE place password_hash is read out.
-	GetUserByEmail(ctx context.Context, email string) (User, error)
+	GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error)
 	GetUserByID(ctx context.Context, id int64) (GetUserByIDRow, error)
+	// Current password hash for the caller, used to verify before a password change.
+	GetUserCredentials(ctx context.Context, id int64) (GetUserCredentialsRow, error)
+	InsertClinicHours(ctx context.Context, arg InsertClinicHoursParams) (ClinicHour, error)
 	ListActivityLogsForEntity(ctx context.Context, arg ListActivityLogsForEntityParams) ([]ActivityLog, error)
 	ListAppointmentsForClinic(ctx context.Context, arg ListAppointmentsForClinicParams) ([]Appointment, error)
 	ListAppointmentsForDonor(ctx context.Context, arg ListAppointmentsForDonorParams) ([]Appointment, error)
 	ListBloodRequestsByClinic(ctx context.Context, arg ListBloodRequestsByClinicParams) ([]ListBloodRequestsByClinicRow, error)
+	ListClinicHours(ctx context.Context, clinicID int64) ([]ClinicHour, error)
 	// Staff of a clinic with their account details (system_admin / clinic_admin view).
 	ListClinicMembers(ctx context.Context, clinicID int64) ([]ListClinicMembersRow, error)
+	// Clinic-staff view: every slot with whether it currently holds a booking.
+	ListClinicSlots(ctx context.Context, clinicID int64) ([]ListClinicSlotsRow, error)
 	// System-admin clinic directory (soft-deleted clinics excluded).
 	ListClinics(ctx context.Context) ([]ListClinicsRow, error)
 	// Donor-side view: "my matches" with the request context they need to respond.
@@ -72,6 +96,12 @@ type Querier interface {
 	// Clinic-side view: matched donors for a request with contact details, nearest
 	// first, so staff can follow up.
 	ListMatchesForRequest(ctx context.Context, arg ListMatchesForRequestParams) ([]ListMatchesForRequestRow, error)
+	// Approved requests a donor is eligible for but not yet matched to, so donors
+	// who registered after approval still see open opportunities (#10). Blood
+	// compatibility is applied in Go (domain matrix); distance_m helps sort.
+	ListOpenRequestsForDonor(ctx context.Context, donorUserID int64) ([]ListOpenRequestsForDonorRow, error)
+	// Donor view: future, unbooked slots at a clinic, earliest first.
+	ListOpenSlotsForClinic(ctx context.Context, clinicID int64) ([]AppointmentSlot, error)
 	// The clinic_admin approval queue (FR-06): requests awaiting a decision.
 	ListPendingBloodRequestsByClinic(ctx context.Context, clinicID int64) ([]ListPendingBloodRequestsByClinicRow, error)
 	ListPushTokensForUser(ctx context.Context, userID int64) ([]PushToken, error)
@@ -88,6 +118,7 @@ type Querier interface {
 	// so results stay stable. ON CONFLICT keeps a donor to one match per request, so
 	// re-running is safe.
 	MatchRequestDonors(ctx context.Context, arg MatchRequestDonorsParams) ([]DonorMatch, error)
+	PhoneExists(ctx context.Context, phone pgtype.Text) (bool, error)
 	// Removes a staff member from a clinic (the user account itself is untouched).
 	// Returns the id so a missing membership yields no rows -> 404.
 	RemoveClinicMember(ctx context.Context, arg RemoveClinicMemberParams) (int64, error)
@@ -99,9 +130,13 @@ type Querier interface {
 	SetAppointmentStatus(ctx context.Context, arg SetAppointmentStatusParams) (Appointment, error)
 	// Generic status transition for terminal states (fulfilled/cancelled/expired).
 	SetBloodRequestStatus(ctx context.Context, arg SetBloodRequestStatusParams) (SetBloodRequestStatusRow, error)
+	SetClinicBookingMode(ctx context.Context, arg SetClinicBookingModeParams) error
 	// Marks a clinic deleted (reads filter it out). Returns the id so a missing or
 	// already-deleted clinic yields no rows (handler maps that to 404).
 	SoftDeleteClinic(ctx context.Context, id int64) (int64, error)
+	// Marks an account deleted so its email/phone free up; returns the id (no rows
+	// when already deleted or missing).
+	SoftDeleteUser(ctx context.Context, id int64) (int64, error)
 	// Edit an existing request's details and recompute its PostGIS location. The
 	// handler only calls this while the request is still pending_approval; the
 	// status guard here keeps it safe even if that check is bypassed. Coordinates
@@ -117,6 +152,9 @@ type Querier interface {
 	// Full replace of the mutable fields (FR-02). The handler loads the current row,
 	// applies the request patch, and writes the complete new state back.
 	UpdateDonorProfile(ctx context.Context, arg UpdateDonorProfileParams) (UpdateDonorProfileRow, error)
+	// Change the caller's own name/email/phone (never role or blood type).
+	UpdateUserAccount(ctx context.Context, arg UpdateUserAccountParams) (UpdateUserAccountRow, error)
+	UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error
 	// Explicit SQL for push_tokens (FR-09). FCM device tokens the backend worker uses
 	// to notify donors. A token is globally unique; re-registering an existing token
 	// just re-points it at the current user/platform.

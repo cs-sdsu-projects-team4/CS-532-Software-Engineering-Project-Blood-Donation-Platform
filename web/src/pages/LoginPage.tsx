@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../auth/useAuth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 
 export default function LoginPage() {
   const { status, login } = useAuth();
@@ -51,7 +53,8 @@ export default function LoginPage() {
 
   return (
     <div className="bg-muted/40 flex min-h-screen flex-col px-4">
-      <div className="flex justify-end py-4">
+      <div className="flex justify-end gap-1 py-4">
+        <ThemeToggle />
         <LanguageSwitcher />
       </div>
       <div className="flex flex-1 items-center justify-center pb-16">
@@ -88,9 +91,8 @@ export default function LoginPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="password">{t("login.password")}</Label>
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
                   autoComplete="current-password"
                   required
                   value={password}

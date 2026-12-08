@@ -52,8 +52,11 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 		r.Group(func(r chi.Router) {
 			r.Use(auth.Authenticator(tokens))
 
-			// Any authenticated user can read their own account.
+			// Any authenticated user can read and manage their own account.
 			r.Get("/auth/me", api.me)
+			r.Patch("/account", api.updateAccount)
+			r.Post("/account/password", api.changePassword)
+			r.Delete("/account", api.deleteAccount)
 
 			// Donor-only area (FR-02, FR-03, FR-04). RBAC is enforced here in the
 			// backend, never in the clients (FR-12).
@@ -70,9 +73,14 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 				// Matches & scheduling for the donor (FR-10, FR-11).
 				r.Get("/donor/matches", api.listMyMatches)
 				r.Post("/donor/matches/{id}/respond", api.respondToMatch)
+				r.Get("/donor/matches/{id}/booking-options", api.matchBookingOptions)
 				r.Post("/donor/matches/{id}/appointment", api.bookAppointment)
 				r.Get("/donor/appointments", api.listMyAppointments)
 				r.Patch("/donor/appointments/{id}", api.cancelMyAppointment)
+
+				// Browse & respond to open approved requests (#10).
+				r.Get("/donor/open-requests", api.listOpenRequests)
+				r.Post("/donor/open-requests/{id}/respond", api.respondOpenRequest)
 
 				// FCM device-token registration for push notifications (FR-09).
 				r.Post("/donor/push-tokens", api.registerPushToken)
@@ -95,6 +103,15 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 				// Clinic-side appointment views and outcomes (FR-11).
 				r.Get("/appointments", api.listClinicAppointments)
 				r.Patch("/appointments/{id}", api.updateClinicAppointment)
+
+				// Booking availability: mode + recurring hours (#3).
+				r.Get("/clinic/availability", api.getClinicAvailability)
+				r.Put("/clinic/availability", api.putClinicAvailability)
+
+				// Bookable slot management (#11).
+				r.Post("/slots", api.createClinicSlot)
+				r.Get("/slots", api.listClinicSlots)
+				r.Delete("/slots/{id}", api.deleteClinicSlot)
 
 				// The approval gate is clinic_admin-only (FR-06). A request must
 				// be approved before any donor is matched/notified.

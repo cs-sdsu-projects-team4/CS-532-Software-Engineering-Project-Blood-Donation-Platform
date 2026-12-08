@@ -132,6 +132,11 @@
 }
 
 @layer base {
+  /* Slightly larger base so rem-sized UI fills the page better (less empty
+     whitespace). Everything scales from this. */
+  html {
+    font-size: 17px;
+  }
   * {
     border-color: var(--border);
     outline-color: color-mix(in oklch, var(--ring) 50%, transparent);

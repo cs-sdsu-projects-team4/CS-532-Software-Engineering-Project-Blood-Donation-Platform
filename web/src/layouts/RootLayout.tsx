@@ -5,11 +5,13 @@ import {
   Building2,
   Calendar,
   ClipboardList,
+  Clock,
   Droplet,
   HeartPulse,
   LayoutDashboard,
   LogOut,
   Menu,
+  Settings,
   UserCircle,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/useAuth";
 import type { Role } from "../types/auth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import ThemeToggle from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -57,12 +60,6 @@ const navItems: NavItem[] = [
     roles: ["donor"],
   },
   {
-    to: "/donor/profile",
-    labelKey: "nav.myProfile",
-    icon: UserCircle,
-    roles: ["donor"],
-  },
-  {
     to: "/requests",
     labelKey: "nav.requests",
     icon: ClipboardList,
@@ -72,6 +69,12 @@ const navItems: NavItem[] = [
     to: "/appointments",
     labelKey: "nav.appointments",
     icon: Calendar,
+    roles: ["clinic_employee", "clinic_admin"],
+  },
+  {
+    to: "/slots",
+    labelKey: "nav.availability",
+    icon: Clock,
     roles: ["clinic_employee", "clinic_admin"],
   },
   {
@@ -167,6 +170,7 @@ export default function RootLayout() {
           </div>
 
           <div className="ml-auto flex items-center gap-1">
+            <ThemeToggle />
             <LanguageSwitcher />
             {user && (
               <DropdownMenu>
@@ -198,6 +202,20 @@ export default function RootLayout() {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
+                  {user.role === "donor" && (
+                    <DropdownMenuItem asChild>
+                      <NavLink to="/donor/profile">
+                        <UserCircle className="size-4" />
+                        {t("nav.myProfile")}
+                      </NavLink>
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem asChild>
+                    <NavLink to="/settings">
+                      <Settings className="size-4" />
+                      {t("nav.settings")}
+                    </NavLink>
+                  </DropdownMenuItem>
                   <DropdownMenuItem variant="destructive" onClick={handleLogout}>
                     <LogOut className="size-4" />
                     {t("common.signOut")}

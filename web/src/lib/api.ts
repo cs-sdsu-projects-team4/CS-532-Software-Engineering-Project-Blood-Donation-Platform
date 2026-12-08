@@ -105,14 +105,24 @@ export async function apiFetch<T>(
   }
 
   const text = await response.text();
-  const data = text ? (JSON.parse(text) as unknown) : undefined;
+  // The API speaks JSON, but a proxy or a missing route can return plain text
+  // (e.g. chi's "404 page not found"). Parse defensively so such bodies surface
+  // as a clean ApiError instead of a cryptic JSON.parse exception.
+  let data: unknown;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = undefined;
+    }
+  }
 
   if (!response.ok) {
     const errBody = data as ApiErrorBody | undefined;
     throw new ApiError(
       response.status,
       errBody?.error?.code ?? "unknown",
-      errBody?.error?.message ?? response.statusText,
+      errBody?.error?.message ?? response.statusText ?? "Request failed",
     );
   }
 

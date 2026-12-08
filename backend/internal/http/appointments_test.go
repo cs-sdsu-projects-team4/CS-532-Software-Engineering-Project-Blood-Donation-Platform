@@ -6,9 +6,12 @@ import (
 	"time"
 
 	"github.com/blood-donation/backend/internal/store"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func futureTime() string { return time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339) }
+func futureTS() pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: time.Now().Add(48 * time.Hour), Valid: true}
+}
 
 func TestBookAppointment(t *testing.T) {
 	e := newTestEnv(t)
@@ -17,9 +20,30 @@ func TestBookAppointment(t *testing.T) {
 	e.fake.requests[10] = store.GetBloodRequestRow{ID: 10, ClinicID: 100, Status: store.RequestStatusApproved}
 	e.fake.matches[5] = store.DonorMatch{ID: 5, RequestID: 10, DonorUserID: 1, Status: store.MatchStatusAccepted}
 	e.fake.matches[8] = store.DonorMatch{ID: 8, RequestID: 10, DonorUserID: 1, Status: store.MatchStatusNotified}
+	// A future open slot at clinic 100, and one belonging to a different clinic.
+	e.fake.slots[1] = store.AppointmentSlot{ID: 1, ClinicID: 100, StartsAt: futureTS()}
+	e.fake.slots[2] = store.AppointmentSlot{ID: 2, ClinicID: 999, StartsAt: futureTS()}
 
-	t.Run("book an accepted match", func(t *testing.T) {
-		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/5/appointment", tok, map[string]any{"scheduled_at": futureTime()})
+	// Negative cases run first; the successful booking (last) leaves the donor
+	// with an appointment, which would otherwise trip the one-booking guard.
+	t.Run("cannot book a match that is not accepted", func(t *testing.T) {
+		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/8/appointment", tok, map[string]any{"slot_id": 1})
+		if resp.StatusCode != http.StatusConflict {
+			t.Fatalf("got %d, want 409", resp.StatusCode)
+		}
+		resp.Body.Close()
+	})
+
+	t.Run("slot at a different clinic rejected", func(t *testing.T) {
+		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/5/appointment", tok, map[string]any{"slot_id": 2})
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("got %d, want 400", resp.StatusCode)
+		}
+		resp.Body.Close()
+	})
+
+	t.Run("book an accepted match at a clinic slot", func(t *testing.T) {
+		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/5/appointment", tok, map[string]any{"slot_id": 1})
 		if resp.StatusCode != http.StatusCreated {
 			t.Fatalf("got %d, want 201", resp.StatusCode)
 		}
@@ -29,22 +53,16 @@ func TestBookAppointment(t *testing.T) {
 			t.Fatalf("unexpected appointment: %+v", out)
 		}
 	})
-
-	t.Run("cannot book a match that is not accepted", func(t *testing.T) {
-		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/8/appointment", tok, map[string]any{"scheduled_at": futureTime()})
-		if resp.StatusCode != http.StatusConflict {
-			t.Fatalf("got %d, want 409", resp.StatusCode)
-		}
-		resp.Body.Close()
-	})
 }
 
 func TestBookAppointmentValidation(t *testing.T) {
 	e := newTestEnv(t)
 	defer e.close()
 	tok := e.donorToken(t)
+	e.fake.requests[10] = store.GetBloodRequestRow{ID: 10, ClinicID: 100, Status: store.RequestStatusApproved}
+	e.fake.matches[5] = store.DonorMatch{ID: 5, RequestID: 10, DonorUserID: 1, Status: store.MatchStatusAccepted}
 
-	t.Run("missing scheduled_at", func(t *testing.T) {
+	t.Run("missing slot_id", func(t *testing.T) {
 		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/5/appointment", tok, map[string]any{})
 		if resp.StatusCode != http.StatusBadRequest {
 			t.Fatalf("got %d, want 400", resp.StatusCode)
@@ -52,11 +70,11 @@ func TestBookAppointmentValidation(t *testing.T) {
 		resp.Body.Close()
 	})
 
-	t.Run("scheduled_at in the past", func(t *testing.T) {
+	t.Run("unknown slot", func(t *testing.T) {
 		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/5/appointment", tok,
-			map[string]any{"scheduled_at": "2020-01-01T09:00:00Z"})
-		if resp.StatusCode != http.StatusBadRequest {
-			t.Fatalf("got %d, want 400", resp.StatusCode)
+			map[string]any{"slot_id": 999})
+		if resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("got %d, want 404", resp.StatusCode)
 		}
 		resp.Body.Close()
 	})

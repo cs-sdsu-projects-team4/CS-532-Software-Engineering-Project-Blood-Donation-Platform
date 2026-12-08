@@ -11,6 +11,49 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const createDonorMatchResponse = `-- name: CreateDonorMatchResponse :one
+INSERT INTO donor_matches (request_id, donor_user_id, distance_m, status, responded_at)
+SELECT r.id, dp.user_id, ST_Distance(dp.location, r.location), $1::match_status, now()
+FROM blood_requests r
+JOIN donor_profiles dp ON dp.user_id = $2
+LEFT JOIN LATERAL (
+    SELECT sr.has_flags FROM screening_responses sr
+    WHERE sr.donor_user_id = dp.user_id
+    ORDER BY sr.submitted_at DESC LIMIT 1
+) s ON TRUE
+WHERE r.id = $3 AND r.status = 'approved' AND r.location IS NOT NULL
+    AND dp.is_available AND dp.is_age_eligible AND dp.location IS NOT NULL
+    AND ST_DWithin(dp.location, r.location, r.radius_m)
+    AND (s.has_flags IS NULL OR s.has_flags = FALSE)
+ON CONFLICT (request_id, donor_user_id) DO NOTHING
+RETURNING id, request_id, donor_user_id, distance_m, status, notified_at, responded_at, created_at
+`
+
+type CreateDonorMatchResponseParams struct {
+	Status      MatchStatus `json:"status"`
+	DonorUserID int64       `json:"donor_user_id"`
+	RequestID   int64       `json:"request_id"`
+}
+
+// Donor responds to an OPEN request (#10): records a match in the given state,
+// but only if the donor is still eligible and within radius. Blood compatibility
+// is verified in Go before calling. ON CONFLICT keeps one match per request.
+func (q *Queries) CreateDonorMatchResponse(ctx context.Context, arg CreateDonorMatchResponseParams) (DonorMatch, error) {
+	row := q.db.QueryRow(ctx, createDonorMatchResponse, arg.Status, arg.DonorUserID, arg.RequestID)
+	var i DonorMatch
+	err := row.Scan(
+		&i.ID,
+		&i.RequestID,
+		&i.DonorUserID,
+		&i.DistanceM,
+		&i.Status,
+		&i.NotifiedAt,
+		&i.RespondedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getDonorMatch = `-- name: GetDonorMatch :one
 SELECT id, request_id, donor_user_id, distance_m, status, notified_at, responded_at, created_at
 FROM donor_matches
@@ -149,6 +192,74 @@ func (q *Queries) ListMatchesForRequest(ctx context.Context, arg ListMatchesForR
 			&i.FullName,
 			&i.Email,
 			&i.Phone,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenRequestsForDonor = `-- name: ListOpenRequestsForDonor :many
+SELECT r.id, r.blood_type, r.urgency, r.needed_by, r.radius_m, r.clinic_id,
+    c.name AS clinic_name, dp.blood_type AS donor_blood_type,
+    ST_Distance(dp.location, r.location)::float8 AS distance_m
+FROM blood_requests r
+JOIN clinics c ON c.id = r.clinic_id
+JOIN donor_profiles dp ON dp.user_id = $1
+LEFT JOIN LATERAL (
+    SELECT sr.has_flags FROM screening_responses sr
+    WHERE sr.donor_user_id = dp.user_id
+    ORDER BY sr.submitted_at DESC LIMIT 1
+) s ON TRUE
+WHERE r.status = 'approved' AND r.location IS NOT NULL
+    AND dp.is_available AND dp.is_age_eligible AND dp.location IS NOT NULL
+    AND ST_DWithin(dp.location, r.location, r.radius_m)
+    AND (s.has_flags IS NULL OR s.has_flags = FALSE)
+    AND NOT EXISTS (
+        SELECT 1 FROM donor_matches dm
+        WHERE dm.request_id = r.id AND dm.donor_user_id = $1
+    )
+ORDER BY distance_m NULLS LAST
+`
+
+type ListOpenRequestsForDonorRow struct {
+	ID             int64              `json:"id"`
+	BloodType      string             `json:"blood_type"`
+	Urgency        string             `json:"urgency"`
+	NeededBy       pgtype.Timestamptz `json:"needed_by"`
+	RadiusM        int32              `json:"radius_m"`
+	ClinicID       int64              `json:"clinic_id"`
+	ClinicName     string             `json:"clinic_name"`
+	DonorBloodType string             `json:"donor_blood_type"`
+	DistanceM      float64            `json:"distance_m"`
+}
+
+// Approved requests a donor is eligible for but not yet matched to, so donors
+// who registered after approval still see open opportunities (#10). Blood
+// compatibility is applied in Go (domain matrix); distance_m helps sort.
+func (q *Queries) ListOpenRequestsForDonor(ctx context.Context, donorUserID int64) ([]ListOpenRequestsForDonorRow, error) {
+	rows, err := q.db.Query(ctx, listOpenRequestsForDonor, donorUserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOpenRequestsForDonorRow{}
+	for rows.Next() {
+		var i ListOpenRequestsForDonorRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BloodType,
+			&i.Urgency,
+			&i.NeededBy,
+			&i.RadiusM,
+			&i.ClinicID,
+			&i.ClinicName,
+			&i.DonorBloodType,
+			&i.DistanceM,
 		); err != nil {
 			return nil, err
 		}

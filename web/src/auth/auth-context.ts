@@ -8,6 +8,8 @@ export interface AuthContextValue {
   status: AuthStatus;
   login: (email: string, password: string) => Promise<void>;
   register: (input: RegisterDonorInput) => Promise<User>;
+  /** Re-read the current account (e.g. after a settings change). */
+  refreshUser: () => Promise<void>;
   logout: () => void;
 }
 

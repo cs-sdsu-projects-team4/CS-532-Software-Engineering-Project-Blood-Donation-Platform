@@ -55,6 +55,49 @@ func (ns NullAppointmentStatus) Value() (driver.Value, error) {
 	return string(ns.AppointmentStatus), nil
 }
 
+type BookingMode string
+
+const (
+	BookingModeSlots     BookingMode = "slots"
+	BookingModeRecurring BookingMode = "recurring"
+	BookingModeAnytime   BookingMode = "anytime"
+)
+
+func (e *BookingMode) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = BookingMode(s)
+	case string:
+		*e = BookingMode(s)
+	default:
+		return fmt.Errorf("unsupported scan type for BookingMode: %T", src)
+	}
+	return nil
+}
+
+type NullBookingMode struct {
+	BookingMode BookingMode `json:"booking_mode"`
+	Valid       bool        `json:"valid"` // Valid is true if BookingMode is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullBookingMode) Scan(value interface{}) error {
+	if value == nil {
+		ns.BookingMode, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.BookingMode.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullBookingMode) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.BookingMode), nil
+}
+
 type MatchStatus string
 
 const (
@@ -207,6 +250,14 @@ type Appointment struct {
 	Status      AppointmentStatus  `json:"status"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	SlotID      pgtype.Int8        `json:"slot_id"`
+}
+
+type AppointmentSlot struct {
+	ID        int64              `json:"id"`
+	ClinicID  int64              `json:"clinic_id"`
+	StartsAt  pgtype.Timestamptz `json:"starts_at"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
 type BloodRequest struct {
@@ -241,6 +292,15 @@ type Clinic struct {
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
 	DeletedAt    pgtype.Timestamptz `json:"deleted_at"`
+	BookingMode  BookingMode        `json:"booking_mode"`
+}
+
+type ClinicHour struct {
+	ID           int64 `json:"id"`
+	ClinicID     int64 `json:"clinic_id"`
+	Weekday      int16 `json:"weekday"`
+	OpensMinute  int32 `json:"opens_minute"`
+	ClosesMinute int32 `json:"closes_minute"`
 }
 
 type ClinicMember struct {
@@ -302,4 +362,5 @@ type User struct {
 	Phone        pgtype.Text        `json:"phone"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt    pgtype.Timestamptz `json:"deleted_at"`
 }

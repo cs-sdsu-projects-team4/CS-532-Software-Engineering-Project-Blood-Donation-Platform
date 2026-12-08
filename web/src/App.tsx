@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import RequireAuth from "./auth/RequireAuth.tsx";
+import RequireRole from "./auth/RequireRole.tsx";
 import RootLayout from "./layouts/RootLayout.tsx";
 import DashboardPage from "./pages/DashboardPage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
@@ -8,11 +9,13 @@ import ScreeningPage from "./pages/ScreeningPage.tsx";
 import DonorMatchesPage from "./pages/DonorMatchesPage.tsx";
 import DonorAppointmentsPage from "./pages/DonorAppointmentsPage.tsx";
 import DonorProfilePage from "./pages/DonorProfilePage.tsx";
+import SettingsPage from "./pages/SettingsPage.tsx";
 import RequestsPage from "./pages/RequestsPage.tsx";
 import NewRequestPage from "./pages/NewRequestPage.tsx";
 import RequestDetailPage from "./pages/RequestDetailPage.tsx";
 import EditRequestPage from "./pages/EditRequestPage.tsx";
 import AppointmentsPage from "./pages/AppointmentsPage.tsx";
+import ClinicSlotsPage from "./pages/ClinicSlotsPage.tsx";
 import ClinicsPage from "./pages/ClinicsPage.tsx";
 import NewClinicPage from "./pages/NewClinicPage.tsx";
 import EditClinicPage from "./pages/EditClinicPage.tsx";
@@ -29,23 +32,45 @@ export default function App() {
         <Route element={<RequireAuth />}>
           <Route element={<RootLayout />}>
             <Route index element={<DashboardPage />} />
-            <Route path="screening" element={<ScreeningPage />} />
-            <Route path="donor/matches" element={<DonorMatchesPage />} />
+            <Route path="settings" element={<SettingsPage />} />
+
+            {/* Donor-only */}
+            <Route element={<RequireRole roles={["donor"]} />}>
+              <Route path="screening" element={<ScreeningPage />} />
+              <Route path="donor/matches" element={<DonorMatchesPage />} />
+              <Route
+                path="donor/appointments"
+                element={<DonorAppointmentsPage />}
+              />
+              <Route path="donor/profile" element={<DonorProfilePage />} />
+            </Route>
+
+            {/* Clinic staff only */}
             <Route
-              path="donor/appointments"
-              element={<DonorAppointmentsPage />}
-            />
-            <Route path="donor/profile" element={<DonorProfilePage />} />
-            <Route path="requests" element={<RequestsPage />} />
-            <Route path="requests/new" element={<NewRequestPage />} />
-            <Route path="requests/:id" element={<RequestDetailPage />} />
-            <Route path="requests/:id/edit" element={<EditRequestPage />} />
-            <Route path="appointments" element={<AppointmentsPage />} />
-            <Route path="admin/clinics" element={<ClinicsPage />} />
-            <Route path="admin/clinics/new" element={<NewClinicPage />} />
-            <Route path="admin/clinics/:id" element={<ClinicDetailPage />} />
-            <Route path="admin/clinics/:id/edit" element={<EditClinicPage />} />
-            <Route path="admin/activity" element={<ActivityPage />} />
+              element={
+                <RequireRole roles={["clinic_employee", "clinic_admin"]} />
+              }
+            >
+              <Route path="requests" element={<RequestsPage />} />
+              <Route path="requests/new" element={<NewRequestPage />} />
+              <Route path="requests/:id" element={<RequestDetailPage />} />
+              <Route path="requests/:id/edit" element={<EditRequestPage />} />
+              <Route path="appointments" element={<AppointmentsPage />} />
+              <Route path="slots" element={<ClinicSlotsPage />} />
+            </Route>
+
+            {/* System admin only */}
+            <Route element={<RequireRole roles={["system_admin"]} />}>
+              <Route path="admin/clinics" element={<ClinicsPage />} />
+              <Route path="admin/clinics/new" element={<NewClinicPage />} />
+              <Route path="admin/clinics/:id" element={<ClinicDetailPage />} />
+              <Route
+                path="admin/clinics/:id/edit"
+                element={<EditClinicPage />}
+              />
+              <Route path="admin/activity" element={<ActivityPage />} />
+            </Route>
+
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Route>

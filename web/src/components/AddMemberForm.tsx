@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import {
   Select,
   SelectContent,
@@ -104,15 +105,11 @@ export default function AddMemberForm({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="memberPhone">
-                {t("addMember.phone")}{" "}
-                <span className="text-muted-foreground font-normal">
-                  {t("addMember.optional")}
-                </span>
-              </Label>
+              <Label htmlFor="memberPhone">{t("addMember.phone")}</Label>
               <Input
                 id="memberPhone"
                 type="tel"
+                required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
@@ -137,9 +134,8 @@ export default function AddMemberForm({
             </div>
             <div className="space-y-2 sm:col-span-2">
               <Label htmlFor="memberPassword">{t("addMember.password")}</Label>
-              <Input
+              <PasswordInput
                 id="memberPassword"
-                type="password"
                 required
                 minLength={8}
                 value={password}

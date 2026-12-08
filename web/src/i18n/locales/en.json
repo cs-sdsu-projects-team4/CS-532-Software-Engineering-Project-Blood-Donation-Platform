@@ -9,19 +9,55 @@
     "language": "Language",
     "edit": "Edit",
     "delete": "Delete",
-    "actionFailed": "Action failed"
+    "actionFailed": "Action failed",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
+  },
+  "datepicker": {
+    "pickDate": "Pick a date",
+    "pickDateTime": "Pick date & time"
+  },
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
   },
   "brand": "Blood Donation",
   "nav": {
     "dashboard": "Dashboard",
     "requests": "Requests",
     "appointments": "Appointments",
+    "availability": "Availability",
     "clinics": "Clinics",
     "activity": "Activity",
     "menu": "Menu",
     "myRequests": "Requests",
     "myAppointments": "My appointments",
-    "myProfile": "My profile"
+    "myProfile": "My profile",
+    "settings": "Settings"
+  },
+  "settings": {
+    "title": "Settings",
+    "profile": "Profile",
+    "profileHint": "Update your name, email, and phone.",
+    "fullName": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "optional": "(optional)",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "profileSaved": "Profile updated.",
+    "password": "Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "changePassword": "Change password",
+    "passwordSaved": "Password changed.",
+    "dangerZone": "Danger zone",
+    "deleteHint": "Deleting your account frees your email and phone for reuse. This cannot be undone.",
+    "deleteAccount": "Delete account",
+    "deleteTitle": "Delete your account?",
+    "deleteBody": "Your account will be deactivated and you'll be signed out. Your history is kept but you won't be able to sign in."
   },
   "roles": {
     "donor": "Donor",
@@ -79,7 +115,60 @@
     "decline": "Decline",
     "book": "Book appointment",
     "bookTitle": "Choose an appointment time",
-    "slot": "Appointment time"
+    "slot": "Appointment time",
+    "pickSlot": "Select a time…",
+    "noSlots": "This clinic hasn't published any open times yet. Check back soon.",
+    "openTitle": "Open requests near you",
+    "openSubtitle": "Approved requests you're eligible for. Accept to book a time.",
+    "openEmpty": "No open requests match your blood type and location right now.",
+    "openHours": "Open hours"
+  },
+  "availability": {
+    "title": "Booking availability",
+    "subtitle": "Choose how donors book appointments at your clinic.",
+    "modeTitle": "How donors book",
+    "mode": "Booking mode",
+    "modes": {
+      "slots": "Specific slots",
+      "recurring": "Weekly open hours",
+      "anytime": "Any time"
+    },
+    "modeHelp": {
+      "slots": "Donors pick from the exact slots you publish below.",
+      "recurring": "Donors pick any time within your weekly open hours.",
+      "anytime": "Donors pick any future time; no restrictions."
+    },
+    "hours": "Weekly open hours",
+    "save": "Save availability",
+    "saving": "Saving…",
+    "saved": "Availability saved.",
+    "badHours": "Each open day's closing time must be after its opening time.",
+    "day": {
+      "0": "Sunday",
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    }
+  },
+  "slots": {
+    "title": "Appointment slots",
+    "subtitle": "Publish the times donors can book. Booked slots can't be deleted.",
+    "addTitle": "Add a slot",
+    "add": "Add slot",
+    "adding": "Adding…",
+    "empty": "No slots yet. Add times donors can book.",
+    "open": "Open",
+    "booked": "Booked",
+    "deleteTitle": "Delete this slot?",
+    "deleteBody": "The slot will no longer be bookable.",
+    "col": {
+      "time": "Time",
+      "status": "Status",
+      "actions": "Actions"
+    }
   },
   "donorAppointments": {
     "title": "My appointments",
@@ -254,8 +343,8 @@
     "contactEmail": "Contact email",
     "contactPhone": "Contact phone",
     "address": "Address",
-    "latitude": "Latitude",
-    "longitude": "Longitude",
+    "location": "Location",
+    "locationHelp": "Click the map to place the clinic. Used to match nearby donors.",
     "optional": "(optional)",
     "submit": "Create clinic",
     "submitting": "Creating…",

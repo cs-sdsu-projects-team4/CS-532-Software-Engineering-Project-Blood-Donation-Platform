@@ -38,6 +38,7 @@ type CreateUserRow struct {
 
 // Explicit SQL for the `users` table. sqlc reads these annotations and generates
 // type-safe Go into internal/store. Never hand-edit the generated output.
+// Reads exclude soft-deleted rows (deleted_at) so a removed account is gone.
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateUserRow, error) {
 	row := q.db.QueryRow(ctx, createUser,
 		arg.Email,
@@ -60,7 +61,9 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 }
 
 const emailExists = `-- name: EmailExists :one
-SELECT EXISTS (SELECT 1 FROM users WHERE email = $1) AS exists
+SELECT EXISTS (
+    SELECT 1 FROM users WHERE email = $1 AND deleted_at IS NULL
+) AS exists
 `
 
 func (q *Queries) EmailExists(ctx context.Context, email string) (bool, error) {
@@ -73,13 +76,24 @@ func (q *Queries) EmailExists(ctx context.Context, email string) (bool, error) {
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, email, password_hash, role, full_name, phone, created_at, updated_at
 FROM users
-WHERE email = $1
+WHERE email = $1 AND deleted_at IS NULL
 `
 
+type GetUserByEmailRow struct {
+	ID           int64              `json:"id"`
+	Email        string             `json:"email"`
+	PasswordHash string             `json:"password_hash"`
+	Role         UserRole           `json:"role"`
+	FullName     string             `json:"full_name"`
+	Phone        pgtype.Text        `json:"phone"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+}
+
 // Used by login; this is the ONE place password_hash is read out.
-func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
 	row := q.db.QueryRow(ctx, getUserByEmail, email)
-	var i User
+	var i GetUserByEmailRow
 	err := row.Scan(
 		&i.ID,
 		&i.Email,
@@ -96,7 +110,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 const getUserByID = `-- name: GetUserByID :one
 SELECT id, email, role, full_name, phone, created_at, updated_at
 FROM users
-WHERE id = $1
+WHERE id = $1 AND deleted_at IS NULL
 `
 
 type GetUserByIDRow struct {
@@ -122,4 +136,114 @@ func (q *Queries) GetUserByID(ctx context.Context, id int64) (GetUserByIDRow, er
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const getUserCredentials = `-- name: GetUserCredentials :one
+SELECT id, email, password_hash
+FROM users
+WHERE id = $1 AND deleted_at IS NULL
+`
+
+type GetUserCredentialsRow struct {
+	ID           int64  `json:"id"`
+	Email        string `json:"email"`
+	PasswordHash string `json:"password_hash"`
+}
+
+// Current password hash for the caller, used to verify before a password change.
+func (q *Queries) GetUserCredentials(ctx context.Context, id int64) (GetUserCredentialsRow, error) {
+	row := q.db.QueryRow(ctx, getUserCredentials, id)
+	var i GetUserCredentialsRow
+	err := row.Scan(&i.ID, &i.Email, &i.PasswordHash)
+	return i, err
+}
+
+const phoneExists = `-- name: PhoneExists :one
+SELECT EXISTS (
+    SELECT 1 FROM users WHERE phone = $1 AND deleted_at IS NULL
+) AS exists
+`
+
+func (q *Queries) PhoneExists(ctx context.Context, phone pgtype.Text) (bool, error) {
+	row := q.db.QueryRow(ctx, phoneExists, phone)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const softDeleteUser = `-- name: SoftDeleteUser :one
+UPDATE users
+SET deleted_at = now(), updated_at = now()
+WHERE id = $1 AND deleted_at IS NULL
+RETURNING id
+`
+
+// Marks an account deleted so its email/phone free up; returns the id (no rows
+// when already deleted or missing).
+func (q *Queries) SoftDeleteUser(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRow(ctx, softDeleteUser, id)
+	var id_2 int64
+	err := row.Scan(&id_2)
+	return id_2, err
+}
+
+const updateUserAccount = `-- name: UpdateUserAccount :one
+UPDATE users
+SET email = $1, full_name = $2, phone = $3, updated_at = now()
+WHERE id = $4 AND deleted_at IS NULL
+RETURNING id, email, role, full_name, phone, created_at, updated_at
+`
+
+type UpdateUserAccountParams struct {
+	Email    string      `json:"email"`
+	FullName string      `json:"full_name"`
+	Phone    pgtype.Text `json:"phone"`
+	ID       int64       `json:"id"`
+}
+
+type UpdateUserAccountRow struct {
+	ID        int64              `json:"id"`
+	Email     string             `json:"email"`
+	Role      UserRole           `json:"role"`
+	FullName  string             `json:"full_name"`
+	Phone     pgtype.Text        `json:"phone"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+// Change the caller's own name/email/phone (never role or blood type).
+func (q *Queries) UpdateUserAccount(ctx context.Context, arg UpdateUserAccountParams) (UpdateUserAccountRow, error) {
+	row := q.db.QueryRow(ctx, updateUserAccount,
+		arg.Email,
+		arg.FullName,
+		arg.Phone,
+		arg.ID,
+	)
+	var i UpdateUserAccountRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Role,
+		&i.FullName,
+		&i.Phone,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const updateUserPassword = `-- name: UpdateUserPassword :exec
+UPDATE users
+SET password_hash = $1, updated_at = now()
+WHERE id = $2 AND deleted_at IS NULL
+`
+
+type UpdateUserPasswordParams struct {
+	PasswordHash string `json:"password_hash"`
+	ID           int64  `json:"id"`
+}
+
+func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPasswordParams) error {
+	_, err := q.db.Exec(ctx, updateUserPassword, arg.PasswordHash, arg.ID)
+	return err
 }

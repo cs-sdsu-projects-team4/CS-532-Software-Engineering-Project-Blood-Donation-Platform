@@ -4,6 +4,7 @@ import type {
   DonorMatch,
   DonorProfile,
   MatchDecision,
+  OpenRequest,
   ScreeningQuestion,
   ScreeningResult,
   UpdateProfileInput,
@@ -63,14 +64,34 @@ export function respondToMatch(
   });
 }
 
-/** POST /donor/matches/{id}/appointment — book a slot (requires accepted). */
+/**
+ * POST /donor/matches/{id}/appointment — book a time. Depending on the clinic's
+ * booking mode the payload carries a slot_id (slots) or a scheduled_at ISO
+ * string (anytime/recurring).
+ */
 export function bookAppointment(
   matchId: number,
-  scheduledAt: string,
+  payload: { slot_id?: number; scheduled_at?: string },
 ): Promise<Appointment> {
   return apiFetch<Appointment>(`/v1/donor/matches/${matchId}/appointment`, {
     method: "POST",
-    body: { scheduled_at: scheduledAt },
+    body: payload,
+  });
+}
+
+/** GET /donor/open-requests — eligible approved requests not yet matched (#10). */
+export function listOpenRequests(): Promise<OpenRequest[]> {
+  return apiFetch<OpenRequest[]>("/v1/donor/open-requests");
+}
+
+/** POST /donor/open-requests/{id}/respond — accept/decline an open request. */
+export function respondToOpenRequest(
+  requestId: number,
+  decision: MatchDecision,
+): Promise<void> {
+  return apiFetch<void>(`/v1/donor/open-requests/${requestId}/respond`, {
+    method: "POST",
+    body: { decision },
   });
 }
 

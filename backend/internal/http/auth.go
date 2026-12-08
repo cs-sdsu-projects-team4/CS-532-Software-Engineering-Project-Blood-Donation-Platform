@@ -54,6 +54,10 @@ func (h *apiHandler) registerDonor(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid_request", "full_name is required")
 		return
 	}
+	if strings.TrimSpace(req.Phone) == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "phone is required")
+		return
+	}
 	// FR-01: registration requires an 18-or-older self declaration.
 	if !req.Age18OrOlder {
 		writeError(w, http.StatusBadRequest, "invalid_request",
@@ -109,13 +113,25 @@ func (h *apiHandler) registerDonor(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "email_taken", "an account with this email already exists")
 		return
 	}
+	phone := optText(req.Phone)
+	if phone.Valid {
+		taken, err := qtx.PhoneExists(ctx, phone)
+		if err != nil {
+			h.serverError(w, "check phone", err)
+			return
+		}
+		if taken {
+			writeError(w, http.StatusConflict, "phone_taken", "an account with this phone already exists")
+			return
+		}
+	}
 
 	user, err := qtx.CreateUser(ctx, store.CreateUserParams{
 		Email:        email,
 		PasswordHash: hash,
 		Role:         store.UserRoleDonor,
 		FullName:     strings.TrimSpace(req.FullName),
-		Phone:        optText(req.Phone),
+		Phone:        phone,
 	})
 	if err != nil {
 		h.serverError(w, "create user", err)

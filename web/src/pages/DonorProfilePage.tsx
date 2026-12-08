@@ -2,7 +2,10 @@ import { useCallback, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import { format } from "date-fns";
+
 import LocationPicker from "@/components/LocationPicker";
+import { DatePicker } from "@/components/DateTimePicker";
 import { useAsync } from "../hooks/useAsync";
 import { getMyProfile, updateMyProfile } from "../lib/donor-api";
 import type { DonorProfile, UpdateProfileInput } from "../types/donor";
@@ -26,8 +29,13 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
   const [radiusM, setRadiusM] = useState(String(profile.travel_radius_m));
   const [lat, setLat] = useState<number | null>(profile.latitude);
   const [lng, setLng] = useState<number | null>(profile.longitude);
-  const [lastDonation, setLastDonation] = useState(
-    profile.last_donation_date ?? "",
+  const [lastDonation, setLastDonation] = useState<Date | null>(
+    profile.last_donation_date
+      ? (() => {
+          const [y, m, d] = profile.last_donation_date.split("-").map(Number);
+          return new Date(y, m - 1, d);
+        })()
+      : null,
   );
 
   const [message, setMessage] = useState<string | null>(null);
@@ -46,7 +54,7 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
       travel_radius_m: Number(radiusM),
       latitude: lat,
       longitude: lng,
-      last_donation_date: lastDonation === "" ? null : lastDonation,
+      last_donation_date: lastDonation ? format(lastDonation, "yyyy-MM-dd") : null,
     };
 
     try {
@@ -122,11 +130,10 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
               {t("register.optional")}
             </span>
           </Label>
-          <Input
+          <DatePicker
             id="lastDonation"
-            type="date"
             value={lastDonation}
-            onChange={(e) => setLastDonation(e.target.value)}
+            onChange={setLastDonation}
           />
         </div>
       </div>

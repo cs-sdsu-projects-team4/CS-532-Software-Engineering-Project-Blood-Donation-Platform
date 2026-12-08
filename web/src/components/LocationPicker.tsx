@@ -36,7 +36,7 @@ export default function LocationPicker({
   const center: [number, number] = hasPoint ? [lat, lng] : DEFAULT_CENTER;
 
   return (
-    <div className="border-input h-64 w-full overflow-hidden rounded-md border">
+    <div className="border-input isolate h-64 w-full overflow-hidden rounded-md border">
       <MapContainer
         center={center}
         zoom={hasPoint ? 13 : 11}
