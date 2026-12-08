@@ -4,7 +4,9 @@ import {
   Building2,
   Calendar,
   ClipboardList,
+  HeartPulse,
   PlusCircle,
+  UserCircle,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +23,24 @@ interface Shortcut {
 }
 
 const shortcuts: Shortcut[] = [
+  {
+    to: "/donor/matches",
+    key: "myRequests",
+    icon: HeartPulse,
+    roles: ["donor"],
+  },
+  {
+    to: "/donor/appointments",
+    key: "myAppointments",
+    icon: Calendar,
+    roles: ["donor"],
+  },
+  {
+    to: "/donor/profile",
+    key: "myProfile",
+    icon: UserCircle,
+    roles: ["donor"],
+  },
   {
     to: "/requests",
     key: "requests",

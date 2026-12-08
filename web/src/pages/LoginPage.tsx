@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Droplet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -101,6 +101,13 @@ export default function LoginPage() {
               <Button type="submit" disabled={submitting} className="w-full">
                 {submitting ? t("login.submitting") : t("login.submit")}
               </Button>
+
+              <p className="text-muted-foreground text-center text-sm">
+                {t("login.registerPrompt")}{" "}
+                <Link to="/register" className="text-primary hover:underline">
+                  {t("login.registerLink")}
+                </Link>
+              </p>
             </form>
           </CardContent>
         </Card>
