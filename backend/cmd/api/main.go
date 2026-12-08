@@ -17,6 +17,7 @@ import (
 	"github.com/blood-donation/backend/internal/auth"
 	"github.com/blood-donation/backend/internal/bootstrap"
 	"github.com/blood-donation/backend/internal/config"
+	"github.com/blood-donation/backend/internal/email"
 	apihttp "github.com/blood-donation/backend/internal/http"
 	"github.com/blood-donation/backend/internal/store"
 )
@@ -59,7 +60,17 @@ func main() {
 		os.Exit(1)
 	}
 
-	router := apihttp.NewRouter(logger, db, tokens)
+	// Transactional email. Falls back to a log-only mailer when SMTP is unset.
+	mailer := email.New(email.Config{
+		Host:      cfg.SMTPHost,
+		Port:      cfg.SMTPPort,
+		Username:  cfg.SMTPUsername,
+		Password:  cfg.SMTPPassword,
+		FromEmail: cfg.EmailFromAddr,
+		FromName:  cfg.EmailFromName,
+	}, logger)
+
+	router := apihttp.NewRouter(logger, db, tokens, mailer, cfg.AppBaseURL)
 
 	srv := &http.Server{
 		Addr:         cfg.HTTPAddr,

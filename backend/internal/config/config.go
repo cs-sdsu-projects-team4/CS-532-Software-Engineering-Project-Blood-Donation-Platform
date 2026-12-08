@@ -31,6 +31,19 @@ type Config struct {
 	// real password — set it locally/in deployment secrets.
 	BootstrapAdminEmail    string
 	BootstrapAdminPassword string
+
+	// Public base URL of the web app, used to build links in emails
+	// (verification, password reset, "review the request").
+	AppBaseURL string
+
+	// Transactional email (Brevo SMTP in production). When unset, the app uses a
+	// log-only mailer so it runs without credentials.
+	SMTPHost      string
+	SMTPPort      string
+	SMTPUsername  string
+	SMTPPassword  string
+	EmailFromAddr string
+	EmailFromName string
 }
 
 // Load reads configuration from the environment and validates required values.
@@ -47,6 +60,15 @@ func Load() (Config, error) {
 
 		BootstrapAdminEmail:    os.Getenv("BOOTSTRAP_ADMIN_EMAIL"),
 		BootstrapAdminPassword: os.Getenv("BOOTSTRAP_ADMIN_PASSWORD"),
+
+		AppBaseURL: getEnv("APP_BASE_URL", "http://localhost:5173"),
+
+		SMTPHost:      os.Getenv("SMTP_HOST"),
+		SMTPPort:      getEnv("SMTP_PORT", "587"),
+		SMTPUsername:  os.Getenv("SMTP_USERNAME"),
+		SMTPPassword:  os.Getenv("SMTP_PASSWORD"),
+		EmailFromAddr: os.Getenv("EMAIL_FROM_ADDRESS"),
+		EmailFromName: getEnv("EMAIL_FROM_NAME", "Blood Donation"),
 	}
 
 	if cfg.DatabaseURL == "" {

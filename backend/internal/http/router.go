@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/blood-donation/backend/internal/auth"
+	"github.com/blood-donation/backend/internal/email"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,7 +18,7 @@ import (
 
 // NewRouter wires middleware and routes and returns an http.Handler. tokens
 // issues/verifies the JWTs used by the auth middleware and the auth endpoints.
-func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager) http.Handler {
+func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager, mailer email.Mailer, appBaseURL string) http.Handler {
 	r := chi.NewRouter()
 
 	// Middleware runs on every request, in order.
@@ -33,7 +34,7 @@ func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager)
 	r.Get("/healthz", h.live)
 	r.Get("/readyz", h.ready)
 
-	api := newAPIHandler(logger, db, tokens)
+	api := newAPIHandler(logger, db, tokens, mailer, appBaseURL)
 	mountV1(r, api, tokens)
 
 	return r
