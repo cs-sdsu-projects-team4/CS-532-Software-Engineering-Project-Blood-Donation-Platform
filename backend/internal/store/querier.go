@@ -26,6 +26,8 @@ type Querier interface {
 	CreateAppointment(ctx context.Context, arg CreateAppointmentParams) (Appointment, error)
 	// Explicit SQL for clinic-published bookable appointment slots (#11).
 	CreateAppointmentSlot(ctx context.Context, arg CreateAppointmentSlotParams) (AppointmentSlot, error)
+	// Single-use, hashed tokens for email verification and password reset (Batch B/C).
+	CreateAuthToken(ctx context.Context, arg CreateAuthTokenParams) (AuthToken, error)
 	// Explicit SQL for blood_requests. latitude/longitude are the request's own
 	// nullable coordinates; when omitted they (and the derived PostGIS `location`)
 	// default to the owning clinic's position, set in the same write so they never
@@ -64,6 +66,7 @@ type Querier interface {
 	EmailExists(ctx context.Context, email string) (bool, error)
 	GetAppointment(ctx context.Context, id int64) (Appointment, error)
 	GetAppointmentSlot(ctx context.Context, id int64) (AppointmentSlot, error)
+	GetAuthTokenByHash(ctx context.Context, tokenHash string) (AuthToken, error)
 	GetBloodRequest(ctx context.Context, id int64) (GetBloodRequestRow, error)
 	GetClinic(ctx context.Context, id int64) (GetClinicRow, error)
 	// Explicit SQL for clinic booking mode + recurring weekly hours (#3).
@@ -107,6 +110,7 @@ type Querier interface {
 	ListPushTokensForUser(ctx context.Context, userID int64) ([]PushToken, error)
 	// System-admin audit feed: the most recent entries across all entities (FR-13).
 	ListRecentActivityLogs(ctx context.Context, rowLimit int32) ([]ActivityLog, error)
+	MarkAuthTokenUsed(ctx context.Context, id int64) error
 	// Explicit SQL for donor_matches — the output of the deterministic matching
 	// pipeline (FR-07/08) and the donor's accept/decline surface (FR-10).
 	// The pipeline's DB step: for an APPROVED request, record a match for every
@@ -131,6 +135,7 @@ type Querier interface {
 	// Generic status transition for terminal states (fulfilled/cancelled/expired).
 	SetBloodRequestStatus(ctx context.Context, arg SetBloodRequestStatusParams) (SetBloodRequestStatusRow, error)
 	SetClinicBookingMode(ctx context.Context, arg SetClinicBookingModeParams) error
+	SetEmailVerified(ctx context.Context, id int64) error
 	// Marks a clinic deleted (reads filter it out). Returns the id so a missing or
 	// already-deleted clinic yields no rows (handler maps that to 404).
 	SoftDeleteClinic(ctx context.Context, id int64) (int64, error)

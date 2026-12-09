@@ -260,6 +260,16 @@ type AppointmentSlot struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type AuthToken struct {
+	ID        int64              `json:"id"`
+	UserID    int64              `json:"user_id"`
+	TokenHash string             `json:"token_hash"`
+	Purpose   string             `json:"purpose"`
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+	UsedAt    pgtype.Timestamptz `json:"used_at"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+}
+
 type BloodRequest struct {
 	ID          int64              `json:"id"`
 	ClinicID    int64              `json:"clinic_id"`
@@ -354,13 +364,14 @@ type ScreeningResponse struct {
 }
 
 type User struct {
-	ID           int64              `json:"id"`
-	Email        string             `json:"email"`
-	PasswordHash string             `json:"password_hash"`
-	Role         UserRole           `json:"role"`
-	FullName     string             `json:"full_name"`
-	Phone        pgtype.Text        `json:"phone"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
-	DeletedAt    pgtype.Timestamptz `json:"deleted_at"`
+	ID            int64              `json:"id"`
+	Email         string             `json:"email"`
+	PasswordHash  string             `json:"password_hash"`
+	Role          UserRole           `json:"role"`
+	FullName      string             `json:"full_name"`
+	Phone         pgtype.Text        `json:"phone"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	DeletedAt     pgtype.Timestamptz `json:"deleted_at"`
+	EmailVerified bool               `json:"email_verified"`
 }
