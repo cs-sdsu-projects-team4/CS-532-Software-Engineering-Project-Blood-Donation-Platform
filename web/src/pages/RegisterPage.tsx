@@ -18,14 +18,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { BLOOD_TYPES } from "../types/request";
 import type { RegisterDonorInput } from "../types/auth";
 
 export default function RegisterPage() {
@@ -36,7 +28,6 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [bloodType, setBloodType] = useState("unknown");
   const [ageOk, setAgeOk] = useState(false);
   const [radiusM, setRadiusM] = useState("10000");
   const [lat, setLat] = useState<number | null>(null);
@@ -64,7 +55,6 @@ export default function RegisterPage() {
       password,
       full_name: fullName.trim(),
       age_18_or_older: ageOk,
-      blood_type: bloodType,
       travel_radius_m: Number(radiusM),
     };
     if (phone.trim()) input.phone = phone.trim();
@@ -161,24 +151,6 @@ export default function RegisterPage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                   />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="bloodType">{t("register.bloodType")}</Label>
-                  <Select value={bloodType} onValueChange={setBloodType}>
-                    <SelectTrigger id="bloodType" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="unknown">
-                        {t("register.bloodUnknown")}
-                      </SelectItem>
-                      {BLOOD_TYPES.map((bt) => (
-                        <SelectItem key={bt} value={bt}>
-                          {bt}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="radius">{t("register.radius")}</Label>
