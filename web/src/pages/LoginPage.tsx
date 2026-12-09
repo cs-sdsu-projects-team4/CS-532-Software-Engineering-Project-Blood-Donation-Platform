@@ -139,6 +139,15 @@ export default function LoginPage() {
                 {submitting ? t("login.submitting") : t("login.submit")}
               </Button>
 
+              <p className="text-center text-sm">
+                <Link
+                  to="/forgot-password"
+                  className="text-primary hover:underline"
+                >
+                  {t("login.forgot")}
+                </Link>
+              </p>
+
               <p className="text-muted-foreground text-center text-sm">
                 {t("login.registerPrompt")}{" "}
                 <Link to="/register" className="text-primary hover:underline">

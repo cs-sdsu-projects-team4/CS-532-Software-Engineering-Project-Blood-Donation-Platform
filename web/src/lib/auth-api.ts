@@ -51,6 +51,24 @@ export function resendVerification(email: string): Promise<void> {
   });
 }
 
+/** POST /auth/forgot-password — email a password-reset link. */
+export function forgotPassword(email: string): Promise<void> {
+  return apiFetch<void>("/v1/auth/forgot-password", {
+    method: "POST",
+    auth: false,
+    body: { email },
+  });
+}
+
+/** POST /auth/reset-password — set a new password using a reset token. */
+export function resetPassword(token: string, newPassword: string): Promise<void> {
+  return apiFetch<void>("/v1/auth/reset-password", {
+    method: "POST",
+    auth: false,
+    body: { token, new_password: newPassword },
+  });
+}
+
 /** POST /auth/refresh — exchange a refresh token for a fresh token pair. */
 export function refreshTokens(refreshToken: string): Promise<TokenPair> {
   return apiFetch<TokenPair>("/v1/auth/refresh", {

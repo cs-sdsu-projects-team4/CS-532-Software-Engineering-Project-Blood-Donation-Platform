@@ -76,7 +76,27 @@
     "registerLink": "Create an account",
     "verifyNeeded": "Please verify your email before signing in. Check your inbox for the verification link.",
     "resend": "Resend verification email",
-    "resent": "Sent — check your inbox."
+    "resent": "Sent — check your inbox.",
+    "forgot": "Forgot password?"
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "subtitle": "Enter your email and we'll send you a reset link.",
+    "submit": "Send reset link",
+    "sending": "Sending…",
+    "sent": "If an account exists for that email, a reset link is on its way. Check your inbox.",
+    "backToLogin": "Back to sign in"
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "subtitle": "Enter a new password for your account.",
+    "newPassword": "New password",
+    "submit": "Reset password",
+    "submitting": "Saving…",
+    "success": "Your password has been reset. Redirecting to sign in…",
+    "toLogin": "Go to sign in",
+    "error": "Unable to reset your password",
+    "missingToken": "This reset link is missing its token."
   },
   "verify": {
     "verifying": "Verifying your email…",
