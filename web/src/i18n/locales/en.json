@@ -23,6 +23,13 @@
     "dark": "Dark",
     "system": "System"
   },
+  "oauth": {
+    "google": "Continue with Google",
+    "or": "or",
+    "signingIn": "Signing you in…",
+    "failed": "Sign-in failed. Please try again.",
+    "error": "Google sign-in didn't complete. Please try again."
+  },
   "brand": "Blood Donation",
   "nav": {
     "dashboard": "Dashboard",
@@ -73,7 +80,38 @@
     "submit": "Sign in",
     "submitting": "Signing in…",
     "registerPrompt": "New donor?",
-    "registerLink": "Create an account"
+    "registerLink": "Create an account",
+    "verifyNeeded": "Please verify your email before signing in. Check your inbox for the verification link.",
+    "resend": "Resend verification email",
+    "resent": "Sent — check your inbox.",
+    "forgot": "Forgot password?"
+  },
+  "forgot": {
+    "title": "Reset your password",
+    "subtitle": "Enter your email and we'll send you a reset link.",
+    "submit": "Send reset link",
+    "sending": "Sending…",
+    "sent": "If an account exists for that email, a reset link is on its way. Check your inbox.",
+    "backToLogin": "Back to sign in"
+  },
+  "reset": {
+    "title": "Choose a new password",
+    "subtitle": "Enter a new password for your account.",
+    "newPassword": "New password",
+    "submit": "Reset password",
+    "submitting": "Saving…",
+    "success": "Your password has been reset. Redirecting to sign in…",
+    "toLogin": "Go to sign in",
+    "error": "Unable to reset your password",
+    "missingToken": "This reset link is missing its token."
+  },
+  "verify": {
+    "verifying": "Verifying your email…",
+    "successTitle": "Email verified",
+    "successBody": "Your email is confirmed. You can now sign in.",
+    "errorTitle": "Verification failed",
+    "errorBody": "This verification link is invalid or has expired. Sign in to request a new one.",
+    "toLogin": "Go to sign in"
   },
   "register": {
     "title": "Become a donor",
@@ -93,11 +131,17 @@
     "submitting": "Creating…",
     "haveAccount": "Already have an account?",
     "errorAge": "You must confirm you are 18 or older to register.",
-    "errorGeneric": "Unable to create your account"
+    "errorGeneric": "Unable to create your account",
+    "verifySentBody": "We've sent a verification link to {{email}}. Click it to activate your account, then sign in.",
+    "backToLogin": "Go to sign in"
   },
   "screening": {
     "title": "Preliminary screening",
-    "subtitle": "A few quick questions. This is general guidance only — the clinic makes the final decision in person.",
+    "subtitle": "A few quick questions to finish setting up your account. This is general guidance only — the clinic makes the final decision in person.",
+    "phone": "Phone number",
+    "bloodType": "Your blood type",
+    "bloodUnknown": "I don't know",
+    "pickBlood": "Select…",
     "yes": "Yes",
     "no": "No",
     "submit": "Submit answers",

@@ -264,11 +264,12 @@ func (h *apiHandler) createClinicMember(w http.ResponseWriter, r *http.Request) 
 
 	role := store.UserRole(body.Role)
 	user, err := qtx.CreateUser(ctx, store.CreateUserParams{
-		Email:        email,
-		PasswordHash: hash,
-		Role:         role,
-		FullName:     strings.TrimSpace(body.FullName),
-		Phone:        phone,
+		Email:         email,
+		PasswordHash:  hash,
+		Role:          role,
+		FullName:      strings.TrimSpace(body.FullName),
+		Phone:         phone,
+		EmailVerified: true, // admin-provisioned staff are trusted/verified
 	})
 	if err != nil {
 		h.serverError(w, "create staff user", err)

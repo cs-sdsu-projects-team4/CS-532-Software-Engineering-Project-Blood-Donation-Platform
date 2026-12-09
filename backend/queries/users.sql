@@ -3,13 +3,13 @@
 -- Reads exclude soft-deleted rows (deleted_at) so a removed account is gone.
 
 -- name: CreateUser :one
-INSERT INTO users (email, password_hash, role, full_name, phone)
-VALUES (@email, @password_hash, @role, @full_name, @phone)
+INSERT INTO users (email, password_hash, role, full_name, phone, email_verified)
+VALUES (@email, @password_hash, @role, @full_name, @phone, @email_verified)
 RETURNING id, email, role, full_name, phone, created_at, updated_at;
 
 -- name: GetUserByEmail :one
 -- Used by login; this is the ONE place password_hash is read out.
-SELECT id, email, password_hash, role, full_name, phone, created_at, updated_at
+SELECT id, email, password_hash, role, full_name, phone, email_verified, created_at, updated_at
 FROM users
 WHERE email = @email AND deleted_at IS NULL;
 
@@ -53,3 +53,6 @@ UPDATE users
 SET deleted_at = now(), updated_at = now()
 WHERE id = @id AND deleted_at IS NULL
 RETURNING id;
+
+-- name: SetUserPhone :exec
+UPDATE users SET phone = @phone, updated_at = now() WHERE id = @id AND deleted_at IS NULL;

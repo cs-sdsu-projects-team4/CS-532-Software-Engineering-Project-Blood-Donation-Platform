@@ -2,9 +2,11 @@ import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
+import { useAuth } from "../auth/useAuth";
 import { useAsync } from "../hooks/useAsync";
 import { getScreeningQuestions, submitScreening } from "../lib/donor-api";
 import type { ScreeningResult } from "../types/donor";
+import { BLOOD_TYPES } from "../types/request";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,27 +15,51 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function ScreeningPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { user, refreshUser } = useAuth();
+  // OAuth signups arrive with no phone; collect it here as part of onboarding.
+  const needsPhone = !user?.phone;
 
   const loadQuestions = useCallback(() => getScreeningQuestions(), []);
   const { data: questions, error, loading, reload } = useAsync(loadQuestions);
 
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
+  const [bloodType, setBloodType] = useState("");
+  const [phone, setPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<ScreeningResult | null>(null);
 
   const allAnswered =
-    questions != null && questions.every((q) => q.id in answers);
+    questions != null &&
+    bloodType !== "" &&
+    (!needsPhone || phone.trim() !== "") &&
+    questions.every((q) => q.id in answers);
 
   async function handleSubmit() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      setResult(await submitScreening(answers));
+      const res = await submitScreening(
+        answers,
+        bloodType,
+        needsPhone ? phone.trim() : undefined,
+      );
+      // Completing screening finishes onboarding — refresh so the gate releases.
+      await refreshUser();
+      setResult(res);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : t("common.actionFailed"));
     } finally {
@@ -86,6 +112,38 @@ export default function ScreeningPage() {
           ) : (
             questions && (
               <>
+                {needsPhone && (
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">{t("screening.phone")}</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="sm:w-64"
+                    />
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="bloodType">{t("screening.bloodType")}</Label>
+                  <Select value={bloodType} onValueChange={setBloodType}>
+                    <SelectTrigger id="bloodType" className="w-full sm:w-64">
+                      <SelectValue placeholder={t("screening.pickBlood")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="unknown">
+                        {t("screening.bloodUnknown")}
+                      </SelectItem>
+                      {BLOOD_TYPES.map((bt) => (
+                        <SelectItem key={bt} value={bt}>
+                          {bt}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 <ul className="divide-border divide-y">
                   {questions.map((q) => (
                     <li

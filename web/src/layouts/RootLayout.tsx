@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
   Building2,
@@ -98,6 +98,14 @@ function roleLabel(role: Role, t: (k: string) => string): string {
 export default function RootLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // A donor who hasn't finished stage 2 (screening + blood type) is funnelled to
+  // /screening until they complete it. The header (incl. sign out) stays usable.
+  const mustOnboard =
+    user?.role === "donor" &&
+    user.onboarding_complete === false &&
+    location.pathname !== "/screening";
   const { t } = useTranslation();
 
   const visibleItems = user
@@ -227,7 +235,7 @@ export default function RootLayout() {
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-          <Outlet />
+          {mustOnboard ? <Navigate to="/screening" replace /> : <Outlet />}
         </main>
       </div>
     </div>

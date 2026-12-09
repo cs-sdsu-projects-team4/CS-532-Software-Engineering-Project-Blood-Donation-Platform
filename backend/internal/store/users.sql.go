@@ -13,17 +13,18 @@ import (
 
 const createUser = `-- name: CreateUser :one
 
-INSERT INTO users (email, password_hash, role, full_name, phone)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO users (email, password_hash, role, full_name, phone, email_verified)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING id, email, role, full_name, phone, created_at, updated_at
 `
 
 type CreateUserParams struct {
-	Email        string      `json:"email"`
-	PasswordHash string      `json:"password_hash"`
-	Role         UserRole    `json:"role"`
-	FullName     string      `json:"full_name"`
-	Phone        pgtype.Text `json:"phone"`
+	Email         string      `json:"email"`
+	PasswordHash  string      `json:"password_hash"`
+	Role          UserRole    `json:"role"`
+	FullName      string      `json:"full_name"`
+	Phone         pgtype.Text `json:"phone"`
+	EmailVerified bool        `json:"email_verified"`
 }
 
 type CreateUserRow struct {
@@ -46,6 +47,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (CreateU
 		arg.Role,
 		arg.FullName,
 		arg.Phone,
+		arg.EmailVerified,
 	)
 	var i CreateUserRow
 	err := row.Scan(
@@ -74,20 +76,21 @@ func (q *Queries) EmailExists(ctx context.Context, email string) (bool, error) {
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, role, full_name, phone, created_at, updated_at
+SELECT id, email, password_hash, role, full_name, phone, email_verified, created_at, updated_at
 FROM users
 WHERE email = $1 AND deleted_at IS NULL
 `
 
 type GetUserByEmailRow struct {
-	ID           int64              `json:"id"`
-	Email        string             `json:"email"`
-	PasswordHash string             `json:"password_hash"`
-	Role         UserRole           `json:"role"`
-	FullName     string             `json:"full_name"`
-	Phone        pgtype.Text        `json:"phone"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt    pgtype.Timestamptz `json:"updated_at"`
+	ID            int64              `json:"id"`
+	Email         string             `json:"email"`
+	PasswordHash  string             `json:"password_hash"`
+	Role          UserRole           `json:"role"`
+	FullName      string             `json:"full_name"`
+	Phone         pgtype.Text        `json:"phone"`
+	EmailVerified bool               `json:"email_verified"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
 }
 
 // Used by login; this is the ONE place password_hash is read out.
@@ -101,6 +104,7 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 		&i.Role,
 		&i.FullName,
 		&i.Phone,
+		&i.EmailVerified,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 	)
@@ -169,6 +173,20 @@ func (q *Queries) PhoneExists(ctx context.Context, phone pgtype.Text) (bool, err
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const setUserPhone = `-- name: SetUserPhone :exec
+UPDATE users SET phone = $1, updated_at = now() WHERE id = $2 AND deleted_at IS NULL
+`
+
+type SetUserPhoneParams struct {
+	Phone pgtype.Text `json:"phone"`
+	ID    int64       `json:"id"`
+}
+
+func (q *Queries) SetUserPhone(ctx context.Context, arg SetUserPhoneParams) error {
+	_, err := q.db.Exec(ctx, setUserPhone, arg.Phone, arg.ID)
+	return err
 }
 
 const softDeleteUser = `-- name: SoftDeleteUser :one

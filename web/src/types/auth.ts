@@ -12,6 +12,8 @@ export interface User {
   role: Role;
   full_name: string;
   phone: string | null;
+  /** Donors must finish stage-2 (screening + blood type); always true otherwise. */
+  onboarding_complete: boolean;
 }
 
 export interface TokenPair {

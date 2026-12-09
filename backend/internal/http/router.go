@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/blood-donation/backend/internal/auth"
+	"github.com/blood-donation/backend/internal/email"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,7 +18,7 @@ import (
 
 // NewRouter wires middleware and routes and returns an http.Handler. tokens
 // issues/verifies the JWTs used by the auth middleware and the auth endpoints.
-func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager) http.Handler {
+func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager, mailer email.Mailer, appBaseURL, googleClientID, googleClientSecret, googleRedirectURL string) http.Handler {
 	r := chi.NewRouter()
 
 	// Middleware runs on every request, in order.
@@ -33,7 +34,11 @@ func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager)
 	r.Get("/healthz", h.live)
 	r.Get("/readyz", h.ready)
 
-	api := newAPIHandler(logger, db, tokens)
+	api := newAPIHandler(logger, db, tokens, mailer, appBaseURL, oauthGoogleConfig{
+		ClientID:     googleClientID,
+		ClientSecret: googleClientSecret,
+		RedirectURL:  googleRedirectURL,
+	})
 	mountV1(r, api, tokens)
 
 	return r
@@ -47,6 +52,13 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 		r.Post("/auth/register", api.registerDonor) // donor self-registration (FR-01)
 		r.Post("/auth/login", api.login)
 		r.Post("/auth/refresh", api.refresh)
+		r.Post("/auth/verify-email", api.verifyEmail)
+		r.Post("/auth/resend-verification", api.resendVerification)
+		r.Post("/auth/forgot-password", api.forgotPassword)
+		r.Post("/auth/reset-password", api.resetPassword)
+		r.Get("/auth/oauth/providers", api.oauthProviders)
+		r.Get("/auth/oauth/google/login", api.googleLogin)
+		r.Get("/auth/oauth/google/callback", api.googleCallback)
 
 		// --- authenticated: valid access token required ---
 		r.Group(func(r chi.Router) {

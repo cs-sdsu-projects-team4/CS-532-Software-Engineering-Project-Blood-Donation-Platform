@@ -67,6 +67,7 @@ func (f *fakeStore) GetClinicBookingMode(_ context.Context, _ int64) (store.Book
 }
 
 func (f *fakeStore) addUser(u store.User) {
+	u.EmailVerified = true // seeded users represent existing, verified accounts
 	f.usersByEmail[u.Email] = u
 	f.usersByID[u.ID] = u
 }
@@ -80,7 +81,8 @@ func (f *fakeStore) GetUserByEmail(_ context.Context, email string) (store.GetUs
 	}
 	return store.GetUserByEmailRow{
 		ID: u.ID, Email: u.Email, PasswordHash: u.PasswordHash, Role: u.Role,
-		FullName: u.FullName, Phone: u.Phone, CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt,
+		FullName: u.FullName, Phone: u.Phone, EmailVerified: u.EmailVerified,
+		CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt,
 	}, nil
 }
 
@@ -128,6 +130,22 @@ func (f *fakeStore) CreateScreeningResponse(_ context.Context, arg store.CreateS
 	}
 	f.screenings[arg.DonorUserID] = append(f.screenings[arg.DonorUserID], row)
 	return row, nil
+}
+
+func (f *fakeStore) SetUserPhone(_ context.Context, arg store.SetUserPhoneParams) error {
+	if u, ok := f.usersByID[arg.ID]; ok {
+		u.Phone = arg.Phone
+		f.usersByID[arg.ID] = u
+	}
+	return nil
+}
+
+func (f *fakeStore) SetDonorBloodType(_ context.Context, arg store.SetDonorBloodTypeParams) error {
+	if p, ok := f.profiles[arg.UserID]; ok {
+		p.BloodType = arg.BloodType
+		f.profiles[arg.UserID] = p
+	}
+	return nil
 }
 
 func (f *fakeStore) GetLatestScreeningResponse(_ context.Context, donorUserID int64) (store.ScreeningResponse, error) {

@@ -47,3 +47,9 @@ WHERE user_id = @user_id
 RETURNING
     user_id, blood_type, is_age_eligible, is_available, travel_radius_m,
     latitude, longitude, last_donation_date, created_at, updated_at;
+
+-- name: SetDonorBloodType :exec
+-- Set during stage-2 onboarding (the screening submission carries the donor's
+-- self-reported blood type, which was moved out of the registration form).
+UPDATE donor_profiles SET blood_type = @blood_type, updated_at = now()
+WHERE user_id = @user_id;

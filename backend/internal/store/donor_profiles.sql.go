@@ -124,6 +124,23 @@ func (q *Queries) GetDonorProfile(ctx context.Context, userID int64) (GetDonorPr
 	return i, err
 }
 
+const setDonorBloodType = `-- name: SetDonorBloodType :exec
+UPDATE donor_profiles SET blood_type = $1, updated_at = now()
+WHERE user_id = $2
+`
+
+type SetDonorBloodTypeParams struct {
+	BloodType string `json:"blood_type"`
+	UserID    int64  `json:"user_id"`
+}
+
+// Set during stage-2 onboarding (the screening submission carries the donor's
+// self-reported blood type, which was moved out of the registration form).
+func (q *Queries) SetDonorBloodType(ctx context.Context, arg SetDonorBloodTypeParams) error {
+	_, err := q.db.Exec(ctx, setDonorBloodType, arg.BloodType, arg.UserID)
+	return err
+}
+
 const updateDonorProfile = `-- name: UpdateDonorProfile :one
 UPDATE donor_profiles
 SET

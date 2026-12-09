@@ -316,6 +316,8 @@ func (h *apiHandler) approveRequest(w http.ResponseWriter, r *http.Request) {
 		Body:  "A nearby clinic needs " + approved.BloodType + " blood. Open the app to respond.",
 		Data:  map[string]string{"request_id": strconv.FormatInt(approved.ID, 10)},
 	})
+	// Email the same matched donors (only the applicable set), best-effort.
+	h.emailMatchedDonors(r.Context(), approved.ID, approved.ClinicID, approved.BloodType)
 
 	writeJSON(w, http.StatusOK, approveResponse{
 		Request:      toRequestResponse(store.GetBloodRequestRow(approved)),

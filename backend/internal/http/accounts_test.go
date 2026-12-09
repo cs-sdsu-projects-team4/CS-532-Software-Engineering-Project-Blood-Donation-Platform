@@ -14,6 +14,7 @@ import (
 	"github.com/blood-donation/backend/internal/store"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // testEnv bundles everything a handler test needs.
@@ -41,6 +42,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	fake.addUser(store.User{
 		ID: 1, Email: "donor@example.com", PasswordHash: hash,
 		Role: store.UserRoleDonor, FullName: "Dana Donor",
+		Phone: pgtype.Text{String: "+15550001", Valid: true},
 	})
 	fake.profiles[1] = store.GetDonorProfileRow{
 		UserID: 1, BloodType: "O+", IsAgeEligible: true, IsAvailable: true, TravelRadiusM: 10000,
@@ -294,7 +296,7 @@ func TestScreeningFlow(t *testing.T) {
 	}
 
 	t.Run("submit complete", func(t *testing.T) {
-		resp := e.do(t, http.MethodPost, "/api/v1/screening", tok, screeningRequest{Answers: answers})
+		resp := e.do(t, http.MethodPost, "/api/v1/screening", tok, screeningRequest{Answers: answers, BloodType: "O+"})
 		if resp.StatusCode != http.StatusCreated {
 			t.Fatalf("got %d, want 201", resp.StatusCode)
 		}
