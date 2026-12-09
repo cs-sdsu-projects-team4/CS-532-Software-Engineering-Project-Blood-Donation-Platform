@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import MatchList from "../components/MatchList";
 import StatusBadge from "../components/StatusBadge";
+import LocationMap from "../components/LocationMap";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { useAuth } from "../auth/useAuth";
 import { useAsync } from "../hooks/useAsync";
@@ -115,9 +116,11 @@ export default function RequestDetailPage() {
                   {req.notes ?? t("common.none")}
                 </Field>
                 <Field label={t("requestDetail.location")}>
-                  {req.latitude != null && req.longitude != null
-                    ? `${req.latitude}, ${req.longitude}`
-                    : t("requestDetail.clinicDefault")}
+                  {req.latitude != null && req.longitude != null ? (
+                    <LocationMap lat={req.latitude} lng={req.longitude} />
+                  ) : (
+                    t("requestDetail.clinicDefault")
+                  )}
                 </Field>
                 <Field label={t("requestDetail.approved")}>
                   {req.approved_at

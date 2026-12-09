@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import ClinicMembers from "../components/ClinicMembers";
 import ConfirmDialog from "../components/ConfirmDialog";
+import LocationMap from "../components/LocationMap";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import { deleteClinic, getClinic } from "../lib/admin-api";
@@ -103,9 +104,11 @@ export default function ClinicDetailPage() {
                   {clinic.address ?? t("common.none")}
                 </Field>
                 <Field label={t("clinicDetail.location")}>
-                  {clinic.latitude != null && clinic.longitude != null
-                    ? `${clinic.latitude}, ${clinic.longitude}`
-                    : t("common.none")}
+                  {clinic.latitude != null && clinic.longitude != null ? (
+                    <LocationMap lat={clinic.latitude} lng={clinic.longitude} />
+                  ) : (
+                    t("common.none")
+                  )}
                 </Field>
                 <Field label={t("clinicDetail.created")}>
                   {formatDateTime(clinic.created_at)}
