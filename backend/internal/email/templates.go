@@ -52,6 +52,18 @@ func VerifyEmail(verifyURL string) Message {
 	}
 }
 
+// PasswordReset builds the password-reset email.
+func PasswordReset(resetURL string) Message {
+	body := para("We received a request to reset your password. Click below to choose a new one.") +
+		button("Reset my password", html.EscapeString(resetURL)) +
+		`<p style="margin:0;font-size:13px;color:#71717a;">This link expires in 1 hour. If you didn't request this, you can safely ignore this email — your password won't change.</p>`
+	return Message{
+		Subject: "Reset your password",
+		HTML:    Layout("Reset your password", body),
+		Text:    "Reset your Blood Donation password: " + resetURL,
+	}
+}
+
 // MatchNotification builds the "a nearby clinic needs your blood" alert.
 func MatchNotification(bloodType, clinicName, appURL string) Message {
 	bt := html.EscapeString(bloodType)

@@ -50,6 +50,8 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 		r.Post("/auth/refresh", api.refresh)
 		r.Post("/auth/verify-email", api.verifyEmail)
 		r.Post("/auth/resend-verification", api.resendVerification)
+		r.Post("/auth/forgot-password", api.forgotPassword)
+		r.Post("/auth/reset-password", api.resetPassword)
 
 		// --- authenticated: valid access token required ---
 		r.Group(func(r chi.Router) {
