@@ -70,7 +70,8 @@ func main() {
 		FromName:  cfg.EmailFromName,
 	}, logger)
 
-	router := apihttp.NewRouter(logger, db, tokens, mailer, cfg.AppBaseURL)
+	router := apihttp.NewRouter(logger, db, tokens, mailer, cfg.AppBaseURL,
+		cfg.GoogleOAuthClientID, cfg.GoogleOAuthClientSecret, cfg.GoogleOAuthRedirectURL)
 
 	srv := &http.Server{
 		Addr:         cfg.HTTPAddr,

@@ -44,6 +44,12 @@ type Config struct {
 	SMTPPassword  string
 	EmailFromAddr string
 	EmailFromName string
+
+	// Google OAuth (optional). When all three are set, "Continue with Google" is
+	// offered. RedirectURL must match the backend callback registered in Google.
+	GoogleOAuthClientID     string
+	GoogleOAuthClientSecret string
+	GoogleOAuthRedirectURL  string
 }
 
 // Load reads configuration from the environment and validates required values.
@@ -69,6 +75,10 @@ func Load() (Config, error) {
 		SMTPPassword:  os.Getenv("SMTP_PASSWORD"),
 		EmailFromAddr: os.Getenv("EMAIL_FROM_ADDRESS"),
 		EmailFromName: getEnv("EMAIL_FROM_NAME", "Blood Donation"),
+
+		GoogleOAuthClientID:     os.Getenv("GOOGLE_OAUTH_CLIENT_ID"),
+		GoogleOAuthClientSecret: os.Getenv("GOOGLE_OAUTH_CLIENT_SECRET"),
+		GoogleOAuthRedirectURL:  os.Getenv("GOOGLE_OAUTH_REDIRECT_URL"),
 	}
 
 	if cfg.DatabaseURL == "" {

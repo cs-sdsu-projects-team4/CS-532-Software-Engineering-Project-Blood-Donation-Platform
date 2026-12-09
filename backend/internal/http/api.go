@@ -22,24 +22,26 @@ type apiHandler struct {
 	queries    store.Querier
 	pool       *pgxpool.Pool
 	tokens     *auth.TokenManager
-	notifier   notify.Notifier
-	mailer     email.Mailer
-	appBaseURL string
-	logger     *slog.Logger
+	notifier    notify.Notifier
+	mailer      email.Mailer
+	appBaseURL  string
+	oauthGoogle oauthGoogleConfig
+	logger      *slog.Logger
 }
 
 // newAPIHandler wires the handler dependencies. The pool satisfies store.DBTX, so
 // store.New(pool) gives us the query methods for non-transactional calls. The
 // notifier defaults to a log-only implementation (no Firebase needed in dev/test);
 // production swaps in an FCM-backed Notifier.
-func newAPIHandler(logger *slog.Logger, pool *pgxpool.Pool, tokens *auth.TokenManager, mailer email.Mailer, appBaseURL string) *apiHandler {
+func newAPIHandler(logger *slog.Logger, pool *pgxpool.Pool, tokens *auth.TokenManager, mailer email.Mailer, appBaseURL string, oauthGoogle oauthGoogleConfig) *apiHandler {
 	return &apiHandler{
-		queries:    store.New(pool),
-		pool:       pool,
-		tokens:     tokens,
-		notifier:   notify.NewLogNotifier(logger),
-		mailer:     mailer,
-		appBaseURL: appBaseURL,
-		logger:     logger,
+		queries:     store.New(pool),
+		pool:        pool,
+		tokens:      tokens,
+		notifier:    notify.NewLogNotifier(logger),
+		mailer:      mailer,
+		appBaseURL:  appBaseURL,
+		oauthGoogle: oauthGoogle,
+		logger:      logger,
 	}
 }
