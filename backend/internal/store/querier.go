@@ -139,6 +139,7 @@ type Querier interface {
 	// self-reported blood type, which was moved out of the registration form).
 	SetDonorBloodType(ctx context.Context, arg SetDonorBloodTypeParams) error
 	SetEmailVerified(ctx context.Context, id int64) error
+	SetUserPhone(ctx context.Context, arg SetUserPhoneParams) error
 	// Marks a clinic deleted (reads filter it out). Returns the id so a missing or
 	// already-deleted clinic yields no rows (handler maps that to 404).
 	SoftDeleteClinic(ctx context.Context, id int64) (int64, error)

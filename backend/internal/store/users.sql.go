@@ -175,6 +175,20 @@ func (q *Queries) PhoneExists(ctx context.Context, phone pgtype.Text) (bool, err
 	return exists, err
 }
 
+const setUserPhone = `-- name: SetUserPhone :exec
+UPDATE users SET phone = $1, updated_at = now() WHERE id = $2 AND deleted_at IS NULL
+`
+
+type SetUserPhoneParams struct {
+	Phone pgtype.Text `json:"phone"`
+	ID    int64       `json:"id"`
+}
+
+func (q *Queries) SetUserPhone(ctx context.Context, arg SetUserPhoneParams) error {
+	_, err := q.db.Exec(ctx, setUserPhone, arg.Phone, arg.ID)
+	return err
+}
+
 const softDeleteUser = `-- name: SoftDeleteUser :one
 UPDATE users
 SET deleted_at = now(), updated_at = now()

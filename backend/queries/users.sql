@@ -53,3 +53,6 @@ UPDATE users
 SET deleted_at = now(), updated_at = now()
 WHERE id = @id AND deleted_at IS NULL
 RETURNING id;
+
+-- name: SetUserPhone :exec
+UPDATE users SET phone = @phone, updated_at = now() WHERE id = @id AND deleted_at IS NULL;

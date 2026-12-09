@@ -132,6 +132,14 @@ func (f *fakeStore) CreateScreeningResponse(_ context.Context, arg store.CreateS
 	return row, nil
 }
 
+func (f *fakeStore) SetUserPhone(_ context.Context, arg store.SetUserPhoneParams) error {
+	if u, ok := f.usersByID[arg.ID]; ok {
+		u.Phone = arg.Phone
+		f.usersByID[arg.ID] = u
+	}
+	return nil
+}
+
 func (f *fakeStore) SetDonorBloodType(_ context.Context, arg store.SetDonorBloodTypeParams) error {
 	if p, ok := f.profiles[arg.UserID]; ok {
 		p.BloodType = arg.BloodType

@@ -227,7 +227,7 @@ func (h *apiHandler) login(w http.ResponseWriter, r *http.Request) {
 			Role:               string(user.Role),
 			FullName:           user.FullName,
 			Phone:              textPtr(user.Phone),
-			OnboardingComplete: h.donorOnboarded(r.Context(), user.ID, string(user.Role)),
+			OnboardingComplete: h.donorOnboarded(r.Context(), user.ID, string(user.Role), user.Phone.Valid),
 		},
 		Tokens: tokens,
 	})
@@ -287,7 +287,7 @@ func (h *apiHandler) me(w http.ResponseWriter, r *http.Request) {
 		Role:               string(user.Role),
 		FullName:           user.FullName,
 		Phone:              textPtr(user.Phone),
-		OnboardingComplete: h.donorOnboarded(r.Context(), user.ID, string(user.Role)),
+		OnboardingComplete: h.donorOnboarded(r.Context(), user.ID, string(user.Role), user.Phone.Valid),
 	})
 }
 
@@ -305,12 +305,15 @@ type userResponse struct {
 	OnboardingComplete bool    `json:"onboarding_complete"`
 }
 
-// donorOnboarded reports whether a donor has completed stage-2 onboarding, which
-// we track by the existence of a screening submission. Non-donors are always
-// "onboarded".
-func (h *apiHandler) donorOnboarded(ctx context.Context, userID int64, role string) bool {
+// donorOnboarded reports whether a donor has completed stage-2 onboarding: a
+// screening submission AND a phone number (OAuth signups lack a phone, so they
+// must supply one during screening). Non-donors are always "onboarded".
+func (h *apiHandler) donorOnboarded(ctx context.Context, userID int64, role string, hasPhone bool) bool {
 	if role != string(store.UserRoleDonor) {
 		return true
+	}
+	if !hasPhone {
+		return false
 	}
 	_, err := h.queries.GetLatestScreeningResponse(ctx, userID)
 	return err == nil

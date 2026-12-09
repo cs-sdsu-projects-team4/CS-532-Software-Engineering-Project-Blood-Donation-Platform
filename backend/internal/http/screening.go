@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/blood-donation/backend/internal/auth"
@@ -24,6 +25,9 @@ func (h *apiHandler) getQuestionnaire(w http.ResponseWriter, r *http.Request) {
 type screeningRequest struct {
 	Answers   map[string]bool `json:"answers"`
 	BloodType string          `json:"blood_type"`
+	// Phone is collected here only when the account has none yet (OAuth signups);
+	// manual registrations already supplied one.
+	Phone string `json:"phone"`
 }
 
 // screeningResult is returned after a submission or when reading the latest one.
@@ -58,6 +62,30 @@ func (h *apiHandler) submitScreening(w http.ResponseWriter, r *http.Request) {
 	for key := range req.Answers {
 		if !domain.IsScreeningQuestionID(key) {
 			writeError(w, http.StatusBadRequest, "invalid_request", "unknown screening question: "+key)
+			return
+		}
+	}
+
+	// Phone: required at onboarding if the account doesn't already have one
+	// (OAuth signups don't collect it). Enforce uniqueness when it's new.
+	curUser, err := h.queries.GetUserByID(r.Context(), id.UserID)
+	if err != nil {
+		h.serverError(w, "get user", err)
+		return
+	}
+	phone := strings.TrimSpace(req.Phone)
+	if !curUser.Phone.Valid && phone == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "phone is required")
+		return
+	}
+	if phone != "" && phone != curUser.Phone.String {
+		taken, err := h.queries.PhoneExists(r.Context(), optText(phone))
+		if err != nil {
+			h.serverError(w, "check phone", err)
+			return
+		}
+		if taken {
+			writeError(w, http.StatusConflict, "phone_taken", "an account with this phone already exists")
 			return
 		}
 	}
@@ -98,6 +126,15 @@ func (h *apiHandler) submitScreening(w http.ResponseWriter, r *http.Request) {
 	}); err != nil {
 		h.serverError(w, "set blood type", err)
 		return
+	}
+	if phone != "" && phone != curUser.Phone.String {
+		if err := h.queries.SetUserPhone(r.Context(), store.SetUserPhoneParams{
+			Phone: optText(phone),
+			ID:    id.UserID,
+		}); err != nil {
+			h.serverError(w, "set phone", err)
+			return
+		}
 	}
 
 	writeJSON(w, http.StatusCreated, screeningResult{
