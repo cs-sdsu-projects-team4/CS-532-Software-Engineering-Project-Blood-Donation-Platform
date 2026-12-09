@@ -15,14 +15,39 @@ export function login(email: string, password: string): Promise<AuthResponse> {
   });
 }
 
-/** POST /auth/register — donor self-registration (FR-01). */
+/** Response to signup: the account, plus whether email verification is pending. */
+export interface RegisterResult {
+  user: User;
+  verification_required: boolean;
+}
+
+/** POST /auth/register — donor self-registration (FR-01). No session is issued;
+ *  the donor must verify their email before logging in. */
 export function registerDonor(
   input: RegisterDonorInput,
-): Promise<AuthResponse> {
-  return apiFetch<AuthResponse>("/v1/auth/register", {
+): Promise<RegisterResult> {
+  return apiFetch<RegisterResult>("/v1/auth/register", {
     method: "POST",
     auth: false,
     body: input,
+  });
+}
+
+/** POST /auth/verify-email — confirm an account's email with a token. */
+export function verifyEmail(token: string): Promise<void> {
+  return apiFetch<void>("/v1/auth/verify-email", {
+    method: "POST",
+    auth: false,
+    body: { token },
+  });
+}
+
+/** POST /auth/resend-verification — resend the verification email. */
+export function resendVerification(email: string): Promise<void> {
+  return apiFetch<void>("/v1/auth/resend-verification", {
+    method: "POST",
+    auth: false,
+    body: { email },
   });
 }
 

@@ -68,11 +68,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setStatus("authenticated");
   }, []);
 
+  // Registration does NOT start a session: the donor must verify their email
+  // and then sign in (Batch B). We just return the created account.
   const register = useCallback(async (input: RegisterDonorInput) => {
     const res = await authApi.registerDonor(input);
-    saveTokens(res.tokens);
-    setUser(res.user);
-    setStatus("authenticated");
     return res.user;
   }, []);
 

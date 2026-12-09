@@ -4,6 +4,8 @@ import { Droplet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../auth/useAuth";
+import { ApiError } from "../lib/api";
+import { resendVerification } from "../lib/auth-api";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [needsVerify, setNeedsVerify] = useState(false);
+  const [resent, setResent] = useState(false);
 
   // Where to land after login: the page the user was sent here from, or home.
   const from = (location.state as { from?: string } | null)?.from ?? "/";
@@ -40,14 +44,28 @@ export default function LoginPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setNeedsVerify(false);
+    setResent(false);
     setSubmitting(true);
     try {
       await login(email, password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to sign in");
+      if (err instanceof ApiError && err.code === "email_not_verified") {
+        setNeedsVerify(true);
+      } else {
+        setError(err instanceof Error ? err.message : "Unable to sign in");
+      }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleResend() {
+    try {
+      await resendVerification(email);
+    } finally {
+      setResent(true);
     }
   }
 
@@ -75,6 +93,23 @@ export default function LoginPage() {
                 >
                   {error}
                 </p>
+              )}
+
+              {needsVerify && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  <p>{t("login.verifyNeeded")}</p>
+                  {resent ? (
+                    <p className="mt-1 font-medium">{t("login.resent")}</p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleResend}
+                      className="mt-1 font-medium underline hover:no-underline"
+                    >
+                      {t("login.resend")}
+                    </button>
+                  )}
+                </div>
               )}
 
               <div className="space-y-2">

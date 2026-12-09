@@ -5,6 +5,7 @@ import RootLayout from "./layouts/RootLayout.tsx";
 import DashboardPage from "./pages/DashboardPage.tsx";
 import LoginPage from "./pages/LoginPage.tsx";
 import RegisterPage from "./pages/RegisterPage.tsx";
+import VerifyEmailPage from "./pages/VerifyEmailPage.tsx";
 import ScreeningPage from "./pages/ScreeningPage.tsx";
 import DonorMatchesPage from "./pages/DonorMatchesPage.tsx";
 import DonorAppointmentsPage from "./pages/DonorAppointmentsPage.tsx";
@@ -29,6 +30,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route element={<RequireAuth />}>
           <Route element={<RootLayout />}>
             <Route index element={<DashboardPage />} />

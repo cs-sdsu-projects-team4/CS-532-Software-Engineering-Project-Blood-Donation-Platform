@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Droplet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -30,7 +30,6 @@ import type { RegisterDonorInput } from "../types/auth";
 
 export default function RegisterPage() {
   const { status, register } = useAuth();
-  const navigate = useNavigate();
   const { t } = useTranslation();
 
   const [email, setEmail] = useState("");
@@ -45,6 +44,7 @@ export default function RegisterPage() {
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
 
   if (status === "authenticated") {
     return <Navigate to="/" replace />;
@@ -75,7 +75,8 @@ export default function RegisterPage() {
 
     try {
       await register(input);
-      navigate("/screening", { replace: true });
+      setSubmitting(false);
+      setDone(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("register.errorGeneric"));
       setSubmitting(false);
@@ -98,6 +99,17 @@ export default function RegisterPage() {
             <CardDescription>{t("register.subtitle")}</CardDescription>
           </CardHeader>
           <CardContent>
+            {done ? (
+              <div className="space-y-4 text-center">
+                <p className="text-sm leading-relaxed">
+                  {t("register.verifySentBody", { email: email.trim() })}
+                </p>
+                <Button asChild className="w-full">
+                  <Link to="/login">{t("register.backToLogin")}</Link>
+                </Button>
+              </div>
+            ) : (
+            <>
             {error && (
               <p
                 role="alert"
@@ -222,6 +234,8 @@ export default function RegisterPage() {
                 </Link>
               </p>
             </form>
+            </>
+            )}
           </CardContent>
         </Card>
       </div>
