@@ -127,11 +127,12 @@ func (h *apiHandler) registerDonor(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user, err := qtx.CreateUser(ctx, store.CreateUserParams{
-		Email:        email,
-		PasswordHash: hash,
-		Role:         store.UserRoleDonor,
-		FullName:     strings.TrimSpace(req.FullName),
-		Phone:        phone,
+		Email:         email,
+		PasswordHash:  hash,
+		Role:          store.UserRoleDonor,
+		FullName:      strings.TrimSpace(req.FullName),
+		Phone:         phone,
+		EmailVerified: false, // donors must verify before they can sign in
 	})
 	if err != nil {
 		h.serverError(w, "create user", err)
@@ -156,13 +157,11 @@ func (h *apiHandler) registerDonor(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	tokens, err := h.tokens.IssuePair(user.ID, auth.RoleDonor)
-	if err != nil {
-		h.serverError(w, "issue tokens", err)
-		return
-	}
+	// Send a verification email (best-effort). The donor can't sign in until they
+	// verify, so we do NOT issue tokens here.
+	h.sendVerificationEmail(ctx, user.ID, user.Email)
 
-	writeJSON(w, http.StatusCreated, authResponse{
+	writeJSON(w, http.StatusCreated, registerResponse{
 		User: userResponse{
 			ID:       user.ID,
 			Email:    user.Email,
@@ -170,8 +169,15 @@ func (h *apiHandler) registerDonor(w http.ResponseWriter, r *http.Request) {
 			FullName: user.FullName,
 			Phone:    textPtr(user.Phone),
 		},
-		Tokens: tokens,
+		VerificationRequired: true,
 	})
+}
+
+// registerResponse is returned on signup. No tokens: the donor must verify their
+// email before logging in (Batch B).
+type registerResponse struct {
+	User                 userResponse `json:"user"`
+	VerificationRequired bool         `json:"verification_required"`
 }
 
 // loginRequest is the credentials body.
@@ -205,6 +211,13 @@ func (h *apiHandler) login(w http.ResponseWriter, r *http.Request) {
 
 	if err := auth.VerifyPassword(req.Password, user.PasswordHash); err != nil {
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", "invalid email or password")
+		return
+	}
+
+	// Must verify email before signing in (Batch B).
+	if !user.EmailVerified {
+		writeError(w, http.StatusForbidden, "email_not_verified",
+			"please verify your email before signing in")
 		return
 	}
 

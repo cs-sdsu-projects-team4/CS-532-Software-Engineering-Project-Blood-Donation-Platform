@@ -60,11 +60,12 @@ func EnsureSystemAdmin(ctx context.Context, q AdminStore, email, password string
 		return fmt.Errorf("bootstrap: hash admin password: %w", err)
 	}
 	if _, err := q.CreateUser(ctx, store.CreateUserParams{
-		Email:        email,
-		PasswordHash: hash,
-		Role:         store.UserRoleSystemAdmin,
-		FullName:     "System Administrator",
-		Phone:        pgtype.Text{Valid: false},
+		Email:         email,
+		PasswordHash:  hash,
+		Role:          store.UserRoleSystemAdmin,
+		FullName:      "System Administrator",
+		Phone:         pgtype.Text{Valid: false},
+		EmailVerified: true,
 	}); err != nil {
 		return fmt.Errorf("bootstrap: create admin: %w", err)
 	}

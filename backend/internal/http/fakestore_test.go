@@ -67,6 +67,7 @@ func (f *fakeStore) GetClinicBookingMode(_ context.Context, _ int64) (store.Book
 }
 
 func (f *fakeStore) addUser(u store.User) {
+	u.EmailVerified = true // seeded users represent existing, verified accounts
 	f.usersByEmail[u.Email] = u
 	f.usersByID[u.ID] = u
 }
@@ -80,7 +81,8 @@ func (f *fakeStore) GetUserByEmail(_ context.Context, email string) (store.GetUs
 	}
 	return store.GetUserByEmailRow{
 		ID: u.ID, Email: u.Email, PasswordHash: u.PasswordHash, Role: u.Role,
-		FullName: u.FullName, Phone: u.Phone, CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt,
+		FullName: u.FullName, Phone: u.Phone, EmailVerified: u.EmailVerified,
+		CreatedAt: u.CreatedAt, UpdatedAt: u.UpdatedAt,
 	}, nil
 }
 

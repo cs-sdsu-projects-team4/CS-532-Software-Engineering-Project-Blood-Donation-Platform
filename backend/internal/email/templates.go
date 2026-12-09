@@ -40,6 +40,18 @@ func para(text string) string {
 	return `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">` + text + `</p>`
 }
 
+// VerifyEmail builds the account email-verification message.
+func VerifyEmail(verifyURL string) Message {
+	body := para("Thanks for registering as a blood donor. Confirm your email address to activate your account and start receiving requests.") +
+		button("Verify my email", html.EscapeString(verifyURL)) +
+		`<p style="margin:0;font-size:13px;color:#71717a;">This link expires in 24 hours. If you didn't create an account, you can ignore this email.</p>`
+	return Message{
+		Subject: "Verify your email",
+		HTML:    Layout("Confirm your email", body),
+		Text:    "Confirm your email to activate your Blood Donation account: " + verifyURL,
+	}
+}
+
 // MatchNotification builds the "a nearby clinic needs your blood" alert.
 func MatchNotification(bloodType, clinicName, appURL string) Message {
 	bt := html.EscapeString(bloodType)

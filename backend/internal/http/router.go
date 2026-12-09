@@ -48,6 +48,8 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 		r.Post("/auth/register", api.registerDonor) // donor self-registration (FR-01)
 		r.Post("/auth/login", api.login)
 		r.Post("/auth/refresh", api.refresh)
+		r.Post("/auth/verify-email", api.verifyEmail)
+		r.Post("/auth/resend-verification", api.resendVerification)
 
 		// --- authenticated: valid access token required ---
 		r.Group(func(r chi.Router) {
