@@ -138,6 +138,7 @@
   "screening": {
     "title": "Preliminary screening",
     "subtitle": "A few quick questions to finish setting up your account. This is general guidance only — the clinic makes the final decision in person.",
+    "phone": "Phone number",
     "bloodType": "Your blood type",
     "bloodUnknown": "I don't know",
     "pickBlood": "Select…",

@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -27,13 +28,16 @@ import {
 export default function ScreeningPage() {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
+  // OAuth signups arrive with no phone; collect it here as part of onboarding.
+  const needsPhone = !user?.phone;
 
   const loadQuestions = useCallback(() => getScreeningQuestions(), []);
   const { data: questions, error, loading, reload } = useAsync(loadQuestions);
 
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [bloodType, setBloodType] = useState("");
+  const [phone, setPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<ScreeningResult | null>(null);
@@ -41,13 +45,18 @@ export default function ScreeningPage() {
   const allAnswered =
     questions != null &&
     bloodType !== "" &&
+    (!needsPhone || phone.trim() !== "") &&
     questions.every((q) => q.id in answers);
 
   async function handleSubmit() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const res = await submitScreening(answers, bloodType);
+      const res = await submitScreening(
+        answers,
+        bloodType,
+        needsPhone ? phone.trim() : undefined,
+      );
       // Completing screening finishes onboarding — refresh so the gate releases.
       await refreshUser();
       setResult(res);
@@ -103,6 +112,19 @@ export default function ScreeningPage() {
           ) : (
             questions && (
               <>
+                {needsPhone && (
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">{t("screening.phone")}</Label>
+                    <Input
+                      id="phone"
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className="sm:w-64"
+                    />
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label htmlFor="bloodType">{t("screening.bloodType")}</Label>
                   <Select value={bloodType} onValueChange={setBloodType}>

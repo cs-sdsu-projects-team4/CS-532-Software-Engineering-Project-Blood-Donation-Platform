@@ -33,14 +33,16 @@ export async function getScreeningQuestions(): Promise<ScreeningQuestion[]> {
   return res.questions;
 }
 
-/** POST /screening — submit answers + blood type (stage 2); returns guidance. */
+/** POST /screening — submit answers + blood type (stage 2); returns guidance.
+ *  phone is sent only for accounts that lack one (OAuth signups). */
 export function submitScreening(
   answers: Record<string, boolean>,
   bloodType: string,
+  phone?: string,
 ): Promise<ScreeningResult> {
   return apiFetch<ScreeningResult>("/v1/screening", {
     method: "POST",
-    body: { answers, blood_type: bloodType },
+    body: { answers, blood_type: bloodType, phone: phone ?? "" },
   });
 }
 
