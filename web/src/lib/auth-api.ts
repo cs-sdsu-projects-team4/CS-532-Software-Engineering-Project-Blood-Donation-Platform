@@ -1,10 +1,26 @@
 import { apiFetch } from "./api";
+import { API_BASE_URL } from "./env";
 import type {
   AuthResponse,
   RegisterDonorInput,
   TokenPair,
   User,
 } from "../types/auth";
+
+/** Which OAuth sign-in buttons the backend has configured. */
+export interface OAuthProviders {
+  google: boolean;
+}
+
+/** GET /auth/oauth/providers — which social sign-ins are available. */
+export function getOAuthProviders(): Promise<OAuthProviders> {
+  return apiFetch<OAuthProviders>("/v1/auth/oauth/providers", { auth: false });
+}
+
+/** Full-page URL that starts the Google sign-in flow (handled by the backend). */
+export function googleLoginUrl(): string {
+  return `${API_BASE_URL}/v1/auth/oauth/google/login`;
+}
 
 /** POST /auth/login — exchange credentials for a user + token pair. */
 export function login(email: string, password: string): Promise<AuthResponse> {

@@ -23,6 +23,13 @@
     "dark": "Dark",
     "system": "System"
   },
+  "oauth": {
+    "google": "Continue with Google",
+    "or": "or",
+    "signingIn": "Signing you in…",
+    "failed": "Sign-in failed. Please try again.",
+    "error": "Google sign-in didn't complete. Please try again."
+  },
   "brand": "Blood Donation",
   "nav": {
     "dashboard": "Dashboard",

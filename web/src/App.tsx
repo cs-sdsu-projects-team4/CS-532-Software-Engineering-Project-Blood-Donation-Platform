@@ -8,6 +8,7 @@ import RegisterPage from "./pages/RegisterPage.tsx";
 import VerifyEmailPage from "./pages/VerifyEmailPage.tsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.tsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.tsx";
+import OAuthCallbackPage from "./pages/OAuthCallbackPage.tsx";
 import ScreeningPage from "./pages/ScreeningPage.tsx";
 import DonorMatchesPage from "./pages/DonorMatchesPage.tsx";
 import DonorAppointmentsPage from "./pages/DonorAppointmentsPage.tsx";
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/oauth/callback" element={<OAuthCallbackPage />} />
         <Route element={<RequireAuth />}>
           <Route element={<RootLayout />}>
             <Route index element={<DashboardPage />} />

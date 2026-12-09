@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { setAuthTokenProvider, setTokenRefresher } from "../lib/api";
 import * as authApi from "../lib/auth-api";
 import { clearTokens, loadTokens, saveTokens } from "../lib/token-storage";
-import type { RegisterDonorInput, User } from "../types/auth";
+import type { RegisterDonorInput, TokenPair, User } from "../types/auth";
 import { AuthContext, type AuthStatus } from "./auth-context";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -68,6 +68,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setStatus("authenticated");
   }, []);
 
+  const loginWithTokens = useCallback(async (tokens: TokenPair) => {
+    saveTokens(tokens);
+    const me = await authApi.fetchCurrentUser();
+    setUser(me);
+    setStatus("authenticated");
+  }, []);
+
   // Registration does NOT start a session: the donor must verify their email
   // and then sign in (Batch B). We just return the created account.
   const register = useCallback(async (input: RegisterDonorInput) => {
@@ -87,8 +94,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, status, login, register, refreshUser, logout }),
-    [user, status, login, register, refreshUser, logout],
+    () => ({ user, status, login, loginWithTokens, register, refreshUser, logout }),
+    [user, status, login, loginWithTokens, register, refreshUser, logout],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;

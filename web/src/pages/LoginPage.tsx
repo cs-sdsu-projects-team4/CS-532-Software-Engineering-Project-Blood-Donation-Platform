@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { Droplet } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -7,6 +13,7 @@ import { useAuth } from "../auth/useAuth";
 import { ApiError } from "../lib/api";
 import { resendVerification } from "../lib/auth-api";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import OAuthButtons from "@/components/OAuthButtons";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,9 +33,12 @@ export default function LoginPage() {
   const location = useLocation();
   const { t } = useTranslation();
 
+  const [searchParams] = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    searchParams.get("oauth_error") ? t("oauth.error") : null,
+  );
   const [submitting, setSubmitting] = useState(false);
   const [needsVerify, setNeedsVerify] = useState(false);
   const [resent, setResent] = useState(false);
@@ -85,6 +95,7 @@ export default function LoginPage() {
             <CardDescription>{t("login.subtitle")}</CardDescription>
           </CardHeader>
           <CardContent>
+            <OAuthButtons />
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
                 <p

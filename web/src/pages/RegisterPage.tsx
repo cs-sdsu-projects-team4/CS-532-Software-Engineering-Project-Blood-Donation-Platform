@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../auth/useAuth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import OAuthButtons from "@/components/OAuthButtons";
 import ThemeToggle from "@/components/ThemeToggle";
 import LocationPicker from "@/components/LocationPicker";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,7 @@ export default function RegisterPage() {
               </div>
             ) : (
             <>
+            <OAuthButtons />
             {error && (
               <p
                 role="alert"
