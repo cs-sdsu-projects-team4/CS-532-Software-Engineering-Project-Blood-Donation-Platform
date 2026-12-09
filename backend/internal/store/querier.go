@@ -135,6 +135,9 @@ type Querier interface {
 	// Generic status transition for terminal states (fulfilled/cancelled/expired).
 	SetBloodRequestStatus(ctx context.Context, arg SetBloodRequestStatusParams) (SetBloodRequestStatusRow, error)
 	SetClinicBookingMode(ctx context.Context, arg SetClinicBookingModeParams) error
+	// Set during stage-2 onboarding (the screening submission carries the donor's
+	// self-reported blood type, which was moved out of the registration form).
+	SetDonorBloodType(ctx context.Context, arg SetDonorBloodTypeParams) error
 	SetEmailVerified(ctx context.Context, id int64) error
 	// Marks a clinic deleted (reads filter it out). Returns the id so a missing or
 	// already-deleted clinic yields no rows (handler maps that to 404).

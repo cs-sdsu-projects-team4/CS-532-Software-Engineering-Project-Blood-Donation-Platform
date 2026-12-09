@@ -132,6 +132,14 @@ func (f *fakeStore) CreateScreeningResponse(_ context.Context, arg store.CreateS
 	return row, nil
 }
 
+func (f *fakeStore) SetDonorBloodType(_ context.Context, arg store.SetDonorBloodTypeParams) error {
+	if p, ok := f.profiles[arg.UserID]; ok {
+		p.BloodType = arg.BloodType
+		f.profiles[arg.UserID] = p
+	}
+	return nil
+}
+
 func (f *fakeStore) GetLatestScreeningResponse(_ context.Context, donorUserID int64) (store.ScreeningResponse, error) {
 	rows := f.screenings[donorUserID]
 	if len(rows) == 0 {

@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -18,8 +19,7 @@ type registerRequest struct {
 	Email         string   `json:"email"`
 	Password      string   `json:"password"`
 	FullName      string   `json:"full_name"`
-	Phone         string   `json:"phone"`           // optional
-	BloodType     string   `json:"blood_type"`      // optional; defaults to "unknown"
+	Phone         string   `json:"phone"`           // required
 	Age18OrOlder  bool     `json:"age_18_or_older"` // required true
 	TravelRadiusM int32    `json:"travel_radius_m"` // optional; defaults to 10000
 	Latitude      *float64 `json:"latitude"`        // optional
@@ -64,15 +64,8 @@ func (h *apiHandler) registerDonor(w http.ResponseWriter, r *http.Request) {
 			"you must confirm you are 18 or older to register as a donor")
 		return
 	}
-	bloodType := domain.BloodUnknown
-	if req.BloodType != "" {
-		bloodType = domain.BloodType(req.BloodType)
-		if !domain.IsValidDonorBloodType(bloodType) {
-			writeError(w, http.StatusBadRequest, "invalid_request",
-				"blood_type must be one of O-,O+,A-,A+,B-,B+,AB-,AB+ or 'unknown'")
-			return
-		}
-	}
+	// Blood type is no longer collected at registration — it's asked in stage 2
+	// (the screening step) along with the questionnaire (Batch D).
 	radius := req.TravelRadiusM
 	if radius == 0 {
 		radius = 10000
@@ -141,7 +134,7 @@ func (h *apiHandler) registerDonor(w http.ResponseWriter, r *http.Request) {
 
 	if _, err := qtx.CreateDonorProfile(ctx, store.CreateDonorProfileParams{
 		UserID:        user.ID,
-		BloodType:     string(bloodType),
+		BloodType:     string(domain.BloodUnknown), // set in stage 2 (screening)
 		IsAgeEligible: true,
 		IsAvailable:   true,
 		TravelRadiusM: radius,
@@ -163,11 +156,12 @@ func (h *apiHandler) registerDonor(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusCreated, registerResponse{
 		User: userResponse{
-			ID:       user.ID,
-			Email:    user.Email,
-			Role:     string(user.Role),
-			FullName: user.FullName,
-			Phone:    textPtr(user.Phone),
+			ID:                 user.ID,
+			Email:              user.Email,
+			Role:               string(user.Role),
+			FullName:           user.FullName,
+			Phone:              textPtr(user.Phone),
+			OnboardingComplete: false, // stage 2 (screening) still required
 		},
 		VerificationRequired: true,
 	})
@@ -228,11 +222,12 @@ func (h *apiHandler) login(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, authResponse{
 		User: userResponse{
-			ID:       user.ID,
-			Email:    user.Email,
-			Role:     string(user.Role),
-			FullName: user.FullName,
-			Phone:    textPtr(user.Phone),
+			ID:                 user.ID,
+			Email:              user.Email,
+			Role:               string(user.Role),
+			FullName:           user.FullName,
+			Phone:              textPtr(user.Phone),
+			OnboardingComplete: h.donorOnboarded(r.Context(), user.ID, string(user.Role)),
 		},
 		Tokens: tokens,
 	})
@@ -287,23 +282,38 @@ func (h *apiHandler) me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, userResponse{
-		ID:       user.ID,
-		Email:    user.Email,
-		Role:     string(user.Role),
-		FullName: user.FullName,
-		Phone:    textPtr(user.Phone),
+		ID:                 user.ID,
+		Email:              user.Email,
+		Role:               string(user.Role),
+		FullName:           user.FullName,
+		Phone:              textPtr(user.Phone),
+		OnboardingComplete: h.donorOnboarded(r.Context(), user.ID, string(user.Role)),
 	})
 }
 
 // --- small shared helpers ---
 
 // userResponse is the public view of a user. No password hash, ever.
+// OnboardingComplete is false for a donor who hasn't finished stage 2 (screening
+// + blood type); it's always true for non-donors.
 type userResponse struct {
-	ID       int64   `json:"id"`
-	Email    string  `json:"email"`
-	Role     string  `json:"role"`
-	FullName string  `json:"full_name"`
-	Phone    *string `json:"phone"`
+	ID                 int64   `json:"id"`
+	Email              string  `json:"email"`
+	Role               string  `json:"role"`
+	FullName           string  `json:"full_name"`
+	Phone              *string `json:"phone"`
+	OnboardingComplete bool    `json:"onboarding_complete"`
+}
+
+// donorOnboarded reports whether a donor has completed stage-2 onboarding, which
+// we track by the existence of a screening submission. Non-donors are always
+// "onboarded".
+func (h *apiHandler) donorOnboarded(ctx context.Context, userID int64, role string) bool {
+	if role != string(store.UserRoleDonor) {
+		return true
+	}
+	_, err := h.queries.GetLatestScreeningResponse(ctx, userID)
+	return err == nil
 }
 
 // optText maps an optional string to a nullable pg text value.

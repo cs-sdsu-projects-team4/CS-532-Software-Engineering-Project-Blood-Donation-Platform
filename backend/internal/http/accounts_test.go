@@ -294,7 +294,7 @@ func TestScreeningFlow(t *testing.T) {
 	}
 
 	t.Run("submit complete", func(t *testing.T) {
-		resp := e.do(t, http.MethodPost, "/api/v1/screening", tok, screeningRequest{Answers: answers})
+		resp := e.do(t, http.MethodPost, "/api/v1/screening", tok, screeningRequest{Answers: answers, BloodType: "O+"})
 		if resp.StatusCode != http.StatusCreated {
 			t.Fatalf("got %d, want 201", resp.StatusCode)
 		}

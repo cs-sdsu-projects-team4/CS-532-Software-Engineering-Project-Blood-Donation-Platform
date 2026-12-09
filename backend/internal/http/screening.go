@@ -18,9 +18,12 @@ func (h *apiHandler) getQuestionnaire(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"questions": domain.Questionnaire()})
 }
 
-// screeningRequest is a submitted questionnaire: a yes/no answer per question id.
+// screeningRequest is a submitted questionnaire: a yes/no answer per question id,
+// plus the donor's self-reported blood type (collected here as stage 2 of
+// registration — see Batch D). blood_type may be "unknown".
 type screeningRequest struct {
-	Answers map[string]bool `json:"answers"`
+	Answers   map[string]bool `json:"answers"`
+	BloodType string          `json:"blood_type"`
 }
 
 // screeningResult is returned after a submission or when reading the latest one.
@@ -39,6 +42,16 @@ func (h *apiHandler) submitScreening(w http.ResponseWriter, r *http.Request) {
 
 	var req screeningRequest
 	if !decodeJSON(w, r, &req) {
+		return
+	}
+	// Blood type is required at onboarding, but "unknown" is a valid answer.
+	if req.BloodType == "" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "blood_type is required")
+		return
+	}
+	if !domain.IsValidDonorBloodType(domain.BloodType(req.BloodType)) {
+		writeError(w, http.StatusBadRequest, "invalid_request",
+			"blood_type must be one of O-,O+,A-,A+,B-,B+,AB-,AB+ or 'unknown'")
 		return
 	}
 	// Reject unknown question ids so a client can't smuggle arbitrary keys.
@@ -74,6 +87,16 @@ func (h *apiHandler) submitScreening(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		h.serverError(w, "store screening", err)
+		return
+	}
+
+	// Stage-2 onboarding: record the self-reported blood type. Having a screening
+	// response is what marks the donor "onboarded" (no separate flag/migration).
+	if err := h.queries.SetDonorBloodType(r.Context(), store.SetDonorBloodTypeParams{
+		BloodType: req.BloodType,
+		UserID:    id.UserID,
+	}); err != nil {
+		h.serverError(w, "set blood type", err)
 		return
 	}
 
