@@ -19,9 +19,9 @@ import (
 //     (donor registration inserts a user AND a profile atomically).
 //   - tokens:  issues/verifies JWTs for login and refresh.
 type apiHandler struct {
-	queries    store.Querier
-	pool       *pgxpool.Pool
-	tokens     *auth.TokenManager
+	queries     store.Querier
+	pool        *pgxpool.Pool
+	tokens      *auth.TokenManager
 	notifier    notify.Notifier
 	mailer      email.Mailer
 	appBaseURL  string
