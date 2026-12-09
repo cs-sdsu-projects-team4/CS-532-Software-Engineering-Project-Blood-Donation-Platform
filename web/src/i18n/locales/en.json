@@ -17,6 +17,9 @@
     "pickDate": "Pick a date",
     "pickDateTime": "Pick date & time"
   },
+  "map": {
+    "directions": "Get directions"
+  },
   "theme": {
     "label": "Theme",
     "light": "Light",

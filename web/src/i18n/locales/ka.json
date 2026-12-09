@@ -17,6 +17,9 @@
     "pickDate": "აირჩიე თარიღი",
     "pickDateTime": "აირჩიე თარიღი და დრო"
   },
+  "map": {
+    "directions": "მარშრუტის ნახვა"
+  },
   "theme": {
     "label": "თემა",
     "light": "ნათელი",
