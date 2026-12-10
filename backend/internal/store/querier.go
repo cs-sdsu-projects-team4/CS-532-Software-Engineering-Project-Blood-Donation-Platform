@@ -74,6 +74,10 @@ type Querier interface {
 	// Returns the clinic a staff user belongs to and their clinic role. Used by the
 	// clinic RBAC checks; a user staffs at most one clinic in the MVP.
 	GetClinicMembershipByUser(ctx context.Context, userID int64) (ClinicMember, error)
+	// A donor's single appointment with the clinic context they need to attend:
+	// name, address, and coordinates for the map + directions. Ownership is checked
+	// in the handler against the caller.
+	GetDonorAppointmentDetail(ctx context.Context, id int64) (GetDonorAppointmentDetailRow, error)
 	GetDonorMatch(ctx context.Context, id int64) (DonorMatch, error)
 	GetDonorProfile(ctx context.Context, userID int64) (GetDonorProfileRow, error)
 	GetLatestScreeningResponse(ctx context.Context, donorUserID int64) (ScreeningResponse, error)
@@ -95,6 +99,8 @@ type Querier interface {
 	// System-admin clinic directory (soft-deleted clinics excluded).
 	ListClinics(ctx context.Context) ([]ListClinicsRow, error)
 	// Donor-side view: "my matches" with the request context they need to respond.
+	// Clinic coordinates ride along so the booking UI can show where the donor
+	// would go (the donor's own location is never exposed).
 	ListMatchesForDonor(ctx context.Context, arg ListMatchesForDonorParams) ([]ListMatchesForDonorRow, error)
 	// Clinic-side view: matched donors for a request with contact details, nearest
 	// first, so staff can follow up.
@@ -138,6 +144,11 @@ type Querier interface {
 	// Set during stage-2 onboarding (the screening submission carries the donor's
 	// self-reported blood type, which was moved out of the registration form).
 	SetDonorBloodType(ctx context.Context, arg SetDonorBloodTypeParams) error
+	// Donors never pick a location on a map; the web client captures the browser's
+	// geolocation and writes it here (silently, on login). The coordinates are
+	// private — used only for distance-to-clinic matching, never returned to anyone.
+	// Touches only the position columns, leaving availability/radius/blood type as-is.
+	SetDonorLocation(ctx context.Context, arg SetDonorLocationParams) error
 	SetEmailVerified(ctx context.Context, id int64) error
 	SetUserPhone(ctx context.Context, arg SetUserPhoneParams) error
 	// Marks a clinic deleted (reads filter it out). Returns the id so a missing or

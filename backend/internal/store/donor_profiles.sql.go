@@ -141,6 +141,31 @@ func (q *Queries) SetDonorBloodType(ctx context.Context, arg SetDonorBloodTypePa
 	return err
 }
 
+const setDonorLocation = `-- name: SetDonorLocation :exec
+UPDATE donor_profiles
+SET
+    latitude  = $1,
+    longitude = $2,
+    location  = ST_SetSRID(ST_MakePoint($2::float8, $1::float8), 4326)::geography,
+    updated_at = now()
+WHERE user_id = $3
+`
+
+type SetDonorLocationParams struct {
+	Latitude  pgtype.Float8 `json:"latitude"`
+	Longitude pgtype.Float8 `json:"longitude"`
+	UserID    int64         `json:"user_id"`
+}
+
+// Donors never pick a location on a map; the web client captures the browser's
+// geolocation and writes it here (silently, on login). The coordinates are
+// private — used only for distance-to-clinic matching, never returned to anyone.
+// Touches only the position columns, leaving availability/radius/blood type as-is.
+func (q *Queries) SetDonorLocation(ctx context.Context, arg SetDonorLocationParams) error {
+	_, err := q.db.Exec(ctx, setDonorLocation, arg.Latitude, arg.Longitude, arg.UserID)
+	return err
+}
+
 const updateDonorProfile = `-- name: UpdateDonorProfile :one
 UPDATE donor_profiles
 SET

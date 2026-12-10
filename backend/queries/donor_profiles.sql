@@ -53,3 +53,16 @@ RETURNING
 -- self-reported blood type, which was moved out of the registration form).
 UPDATE donor_profiles SET blood_type = @blood_type, updated_at = now()
 WHERE user_id = @user_id;
+
+-- name: SetDonorLocation :exec
+-- Donors never pick a location on a map; the web client captures the browser's
+-- geolocation and writes it here (silently, on login). The coordinates are
+-- private — used only for distance-to-clinic matching, never returned to anyone.
+-- Touches only the position columns, leaving availability/radius/blood type as-is.
+UPDATE donor_profiles
+SET
+    latitude  = @latitude,
+    longitude = @longitude,
+    location  = ST_SetSRID(ST_MakePoint(@longitude::float8, @latitude::float8), 4326)::geography,
+    updated_at = now()
+WHERE user_id = @user_id;
