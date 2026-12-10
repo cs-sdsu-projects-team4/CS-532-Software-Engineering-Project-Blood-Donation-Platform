@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { format } from "date-fns";
 
 import { DatePicker } from "@/components/DateTimePicker";
+import { ErrorState, Loading } from "@/components/states";
 import { useAsync } from "../hooks/useAsync";
 import { getMyProfile, updateMyProfile } from "../lib/donor-api";
 import type { DonorProfile, UpdateProfileInput } from "../types/donor";
@@ -134,6 +135,7 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
             id="lastDonation"
             value={lastDonation}
             onChange={setLastDonation}
+            maxDate={new Date()}
           />
         </div>
       </div>
@@ -161,24 +163,9 @@ export default function DonorProfilePage() {
         </Button>
       </div>
 
-      {loading && (
-        <p className="text-muted-foreground mt-6" role="status">
-          {t("common.loading")}
-        </p>
-      )}
+      {loading && <Loading />}
 
-      {error && !loading && (
-        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
-          {error}{" "}
-          <button
-            type="button"
-            onClick={reload}
-            className="font-medium underline hover:no-underline"
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
+      {error && !loading && <ErrorState message={error} onRetry={reload} />}
 
       {!loading && !error && data && (
         <Card className="mt-6">

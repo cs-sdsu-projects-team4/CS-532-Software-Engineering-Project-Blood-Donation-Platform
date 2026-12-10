@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState, ErrorState, Loading } from "@/components/states";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import { listActivity } from "../lib/admin-api";
@@ -46,27 +47,12 @@ export default function ActivityPage() {
         {t("activity.subtitle", { count: RECENT_LIMIT })}
       </p>
 
-      {loading && (
-        <p className="text-muted-foreground mt-6" role="status">
-          {t("common.loading")}
-        </p>
-      )}
+      {loading && <Loading />}
 
-      {error && !loading && (
-        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
-          {error}{" "}
-          <button
-            type="button"
-            onClick={reload}
-            className="font-medium underline hover:no-underline"
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
+      {error && !loading && <ErrorState message={error} onRetry={reload} />}
 
       {!loading && !error && data && data.length === 0 && (
-        <p className="text-muted-foreground mt-6">{t("activity.empty")}</p>
+        <EmptyState message={t("activity.empty")} />
       )}
 
       {!loading && !error && data && data.length > 0 && (

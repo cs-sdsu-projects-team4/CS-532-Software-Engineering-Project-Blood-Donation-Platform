@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import RequestForm from "../components/RequestForm";
+import { ErrorState, Loading } from "@/components/states";
 import { useAsync } from "../hooks/useAsync";
 import { getRequest, updateRequest } from "../lib/requests-api";
 import type { CreateRequestInput } from "../types/request";
@@ -37,24 +38,9 @@ export default function EditRequestPage() {
         {t("common.back")}
       </Link>
 
-      {loading && (
-        <p className="text-muted-foreground" role="status">
-          {t("common.loading")}
-        </p>
-      )}
+      {loading && <Loading />}
 
-      {error && !loading && (
-        <div className="bg-destructive/10 text-destructive rounded-md px-4 py-3 text-sm">
-          {error}{" "}
-          <button
-            type="button"
-            onClick={reload}
-            className="font-medium underline hover:no-underline"
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
+      {error && !loading && <ErrorState message={error} onRetry={reload} />}
 
       {!loading && !error && req && (
         <Card>

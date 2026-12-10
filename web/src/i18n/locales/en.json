@@ -12,7 +12,8 @@
     "actionFailed": "Action failed",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "skipToContent": "Skip to main content"
   },
   "datepicker": {
     "pickDate": "Pick a date",
@@ -157,7 +158,7 @@
   },
   "donorMatches": {
     "title": "Requests for you",
-    "subtitle": "Clinics near you that need your blood type. Accept to book a time.",
+    "subtitle": "Clinics near you that need your blood type. Pick a time to book — that reserves your spot.",
     "empty": "No requests right now. We'll notify you when a nearby clinic needs your blood type.",
     "needs": "Needs {{type}} ({{urgency}})",
     "neededBy": "Needed by",
@@ -226,6 +227,7 @@
     "cancel": "Cancel",
     "cancelTitle": "Cancel this appointment?",
     "cancelBody": "The slot will be freed for other donors.",
+    "viewDetail": "View appointment on {{time}}",
     "col": {
       "scheduled": "Scheduled",
       "status": "Status",

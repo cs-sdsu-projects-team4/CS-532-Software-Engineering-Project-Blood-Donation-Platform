@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { EmptyState, ErrorState, Loading } from "@/components/states";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import { listClinics } from "../lib/admin-api";
@@ -36,27 +37,12 @@ export default function ClinicsPage() {
         </Button>
       </div>
 
-      {loading && (
-        <p className="text-muted-foreground mt-6" role="status">
-          {t("common.loading")}
-        </p>
-      )}
+      {loading && <Loading />}
 
-      {error && !loading && (
-        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
-          {error}{" "}
-          <button
-            type="button"
-            onClick={reload}
-            className="font-medium underline hover:no-underline"
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
+      {error && !loading && <ErrorState message={error} onRetry={reload} />}
 
       {!loading && !error && data && data.length === 0 && (
-        <p className="text-muted-foreground mt-6">{t("clinics.empty")}</p>
+        <EmptyState message={t("clinics.empty")} />
       )}
 
       {!loading && !error && data && data.length > 0 && (
