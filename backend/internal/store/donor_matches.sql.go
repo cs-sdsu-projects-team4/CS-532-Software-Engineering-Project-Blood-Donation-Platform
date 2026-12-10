@@ -78,7 +78,8 @@ func (q *Queries) GetDonorMatch(ctx context.Context, id int64) (DonorMatch, erro
 
 const listMatchesForDonor = `-- name: ListMatchesForDonor :many
 SELECT dm.id, dm.request_id, dm.distance_m, dm.status, dm.notified_at, dm.responded_at,
-    r.blood_type, r.urgency, r.needed_by, r.clinic_id, c.name AS clinic_name
+    r.blood_type, r.urgency, r.needed_by, r.clinic_id, c.name AS clinic_name,
+    c.latitude AS clinic_latitude, c.longitude AS clinic_longitude
 FROM donor_matches dm
 JOIN blood_requests r ON r.id = dm.request_id
 JOIN clinics c ON c.id = r.clinic_id
@@ -94,20 +95,24 @@ type ListMatchesForDonorParams struct {
 }
 
 type ListMatchesForDonorRow struct {
-	ID          int64              `json:"id"`
-	RequestID   int64              `json:"request_id"`
-	DistanceM   pgtype.Float8      `json:"distance_m"`
-	Status      MatchStatus        `json:"status"`
-	NotifiedAt  pgtype.Timestamptz `json:"notified_at"`
-	RespondedAt pgtype.Timestamptz `json:"responded_at"`
-	BloodType   string             `json:"blood_type"`
-	Urgency     string             `json:"urgency"`
-	NeededBy    pgtype.Timestamptz `json:"needed_by"`
-	ClinicID    int64              `json:"clinic_id"`
-	ClinicName  string             `json:"clinic_name"`
+	ID              int64              `json:"id"`
+	RequestID       int64              `json:"request_id"`
+	DistanceM       pgtype.Float8      `json:"distance_m"`
+	Status          MatchStatus        `json:"status"`
+	NotifiedAt      pgtype.Timestamptz `json:"notified_at"`
+	RespondedAt     pgtype.Timestamptz `json:"responded_at"`
+	BloodType       string             `json:"blood_type"`
+	Urgency         string             `json:"urgency"`
+	NeededBy        pgtype.Timestamptz `json:"needed_by"`
+	ClinicID        int64              `json:"clinic_id"`
+	ClinicName      string             `json:"clinic_name"`
+	ClinicLatitude  pgtype.Float8      `json:"clinic_latitude"`
+	ClinicLongitude pgtype.Float8      `json:"clinic_longitude"`
 }
 
 // Donor-side view: "my matches" with the request context they need to respond.
+// Clinic coordinates ride along so the booking UI can show where the donor
+// would go (the donor's own location is never exposed).
 func (q *Queries) ListMatchesForDonor(ctx context.Context, arg ListMatchesForDonorParams) ([]ListMatchesForDonorRow, error) {
 	rows, err := q.db.Query(ctx, listMatchesForDonor, arg.DonorUserID, arg.RowOffset, arg.RowLimit)
 	if err != nil {
@@ -129,6 +134,8 @@ func (q *Queries) ListMatchesForDonor(ctx context.Context, arg ListMatchesForDon
 			&i.NeededBy,
 			&i.ClinicID,
 			&i.ClinicName,
+			&i.ClinicLatitude,
+			&i.ClinicLongitude,
 		); err != nil {
 			return nil, err
 		}
@@ -145,7 +152,7 @@ SELECT dm.id, dm.request_id, dm.donor_user_id, dm.distance_m, dm.status,
     dm.notified_at, dm.responded_at,
     u.full_name, u.email, u.phone
 FROM donor_matches dm
-JOIN users u ON u.id = dm.donor_user_id
+JOIN users u ON u.id = dm.donor_user_id AND u.deleted_at IS NULL
 WHERE dm.request_id = $1
 ORDER BY dm.distance_m NULLS LAST
 LIMIT $3 OFFSET $2
@@ -288,6 +295,8 @@ JOIN donor_profiles dp
     )
     AND dp.location IS NOT NULL
     AND ST_DWithin(dp.location, r.location, r.radius_m)
+JOIN users du
+    ON du.id = dp.user_id AND du.deleted_at IS NULL
 LEFT JOIN LATERAL (
     SELECT sr.has_flags
     FROM screening_responses sr
@@ -319,6 +328,9 @@ type MatchRequestDonorsParams struct {
 // (FR-04), and within radius via PostGIS ST_DWithin. distance_m is captured now
 // so results stay stable. ON CONFLICT keeps a donor to one match per request, so
 // re-running is safe.
+// Exclude donors whose account was deleted: a soft-deleted user keeps its
+// donor_profile row (with its old location/contact), and without this join a
+// re-registered donor's match would resolve to the stale account (#3).
 func (q *Queries) MatchRequestDonors(ctx context.Context, arg MatchRequestDonorsParams) ([]DonorMatch, error) {
 	rows, err := q.db.Query(ctx, matchRequestDonors, arg.CompatibleTypes, arg.RecentCutoff, arg.RequestID)
 	if err != nil {

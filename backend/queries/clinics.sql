@@ -58,7 +58,7 @@ RETURNING id;
 SELECT cm.id, cm.clinic_id, cm.user_id, cm.role, cm.created_at,
     u.full_name, u.email
 FROM clinic_members cm
-JOIN users u ON u.id = cm.user_id
+JOIN users u ON u.id = cm.user_id AND u.deleted_at IS NULL
 WHERE cm.clinic_id = @clinic_id
 ORDER BY cm.created_at;
 
@@ -86,6 +86,13 @@ RETURNING cm.id, cm.clinic_id, cm.user_id, cm.role, cm.created_at,
 DELETE FROM clinic_members
 WHERE clinic_id = @clinic_id AND user_id = @user_id
 RETURNING id;
+
+-- name: RemoveClinicMembershipsForUser :exec
+-- Drops a user from any clinic staff, used when the account itself is deleted so
+-- no orphaned membership is left behind (#1). A user staffs at most one clinic in
+-- the MVP, but this clears all rows defensively and is a no-op for non-staff.
+DELETE FROM clinic_members
+WHERE user_id = @user_id;
 
 -- name: GetClinicMembershipByUser :one
 -- Returns the clinic a staff user belongs to and their clinic role. Used by the

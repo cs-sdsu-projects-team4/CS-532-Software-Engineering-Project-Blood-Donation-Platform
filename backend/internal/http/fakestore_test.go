@@ -413,6 +413,11 @@ func (f *fakeStore) SoftDeleteUser(_ context.Context, id int64) (int64, error) {
 	return id, nil
 }
 
+func (f *fakeStore) RemoveClinicMembershipsForUser(_ context.Context, userID int64) error {
+	delete(f.memberships, userID)
+	return nil
+}
+
 func (f *fakeStore) DonorHasScheduledAppointment(_ context.Context, donorUserID int64) (bool, error) {
 	for _, a := range f.appointments {
 		if a.DonorUserID == donorUserID && a.Status == store.AppointmentStatusScheduled {

@@ -12,6 +12,7 @@ import OAuthCallbackPage from "./pages/OAuthCallbackPage.tsx";
 import ScreeningPage from "./pages/ScreeningPage.tsx";
 import DonorMatchesPage from "./pages/DonorMatchesPage.tsx";
 import DonorAppointmentsPage from "./pages/DonorAppointmentsPage.tsx";
+import DonorAppointmentDetailPage from "./pages/DonorAppointmentDetailPage.tsx";
 import DonorProfilePage from "./pages/DonorProfilePage.tsx";
 import SettingsPage from "./pages/SettingsPage.tsx";
 import RequestsPage from "./pages/RequestsPage.tsx";
@@ -49,6 +50,10 @@ export default function App() {
               <Route
                 path="donor/appointments"
                 element={<DonorAppointmentsPage />}
+              />
+              <Route
+                path="donor/appointments/:id"
+                element={<DonorAppointmentDetailPage />}
               />
               <Route path="donor/profile" element={<DonorProfilePage />} />
             </Route>

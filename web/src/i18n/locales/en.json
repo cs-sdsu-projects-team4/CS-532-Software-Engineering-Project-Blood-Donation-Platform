@@ -11,11 +11,19 @@
     "delete": "Delete",
     "actionFailed": "Action failed",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "dismiss": "Dismiss"
   },
   "datepicker": {
     "pickDate": "Pick a date",
     "pickDateTime": "Pick date & time"
+  },
+  "map": {
+    "directions": "Get directions",
+    "clinicLocation": "Clinic location"
+  },
+  "location": {
+    "denied": "Location access is off, so we can't match you to nearby clinics by distance. Enable location for this site in your browser settings to turn it back on."
   },
   "theme": {
     "label": "Theme",
@@ -124,8 +132,6 @@
     "bloodType": "Blood type",
     "bloodUnknown": "I don't know",
     "radius": "Travel radius (meters)",
-    "location": "Your location",
-    "locationHelp": "Click the map to drop a pin where you'd travel from. Used only to match you to nearby requests.",
     "ageConfirm": "I confirm I am 18 years of age or older.",
     "submit": "Create account",
     "submitting": "Creating…",
@@ -226,6 +232,12 @@
       "actions": "Actions"
     }
   },
+  "donorAppointmentDetail": {
+    "scheduled": "Scheduled",
+    "status": "Status",
+    "clinic": "Clinic",
+    "address": "Address"
+  },
   "donorProfile": {
     "title": "My profile",
     "heading": "Donor details",
@@ -233,7 +245,6 @@
     "bloodType": "Blood type",
     "radius": "Travel radius (meters)",
     "lastDonation": "Last donation date",
-    "location": "Your location",
     "save": "Save profile",
     "saving": "Saving…",
     "saved": "Profile saved.",
@@ -245,7 +256,7 @@
     "noTools": "Your account doesn't have dashboard tools assigned.",
     "myRequests": { "title": "Requests for you", "desc": "See clinics that need your blood type and respond." },
     "myAppointments": { "title": "My appointments", "desc": "View and manage your booked donation times." },
-    "myProfile": { "title": "My profile", "desc": "Update availability, location, and screening." },
+    "myProfile": { "title": "My profile", "desc": "Update availability and screening." },
     "requests": { "title": "Blood requests", "desc": "Review open requests and track their status." },
     "newRequest": { "title": "New request", "desc": "Raise a request and match nearby eligible donors." },
     "appointments": { "title": "Appointments", "desc": "See booked slots and record donation outcomes." },

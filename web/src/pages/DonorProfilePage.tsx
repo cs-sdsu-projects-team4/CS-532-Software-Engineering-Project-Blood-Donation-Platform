@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 
 import { format } from "date-fns";
 
-import LocationPicker from "@/components/LocationPicker";
 import { DatePicker } from "@/components/DateTimePicker";
 import { useAsync } from "../hooks/useAsync";
 import { getMyProfile, updateMyProfile } from "../lib/donor-api";
@@ -27,8 +26,6 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
   const [bloodType, setBloodType] = useState(profile.blood_type);
   const [available, setAvailable] = useState(profile.is_available);
   const [radiusM, setRadiusM] = useState(String(profile.travel_radius_m));
-  const [lat, setLat] = useState<number | null>(profile.latitude);
-  const [lng, setLng] = useState<number | null>(profile.longitude);
   const [lastDonation, setLastDonation] = useState<Date | null>(
     profile.last_donation_date
       ? (() => {
@@ -52,8 +49,11 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
       blood_type: bloodType,
       is_available: available,
       travel_radius_m: Number(radiusM),
-      latitude: lat,
-      longitude: lng,
+      // The donor's location is captured silently from the browser and is never
+      // edited here; pass the stored coordinates through so this update doesn't
+      // clear them (the profile PATCH replaces lat/lng wholesale).
+      latitude: profile.latitude,
+      longitude: profile.longitude,
       last_donation_date: lastDonation ? format(lastDonation, "yyyy-MM-dd") : null,
     };
 
@@ -136,23 +136,6 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
             onChange={setLastDonation}
           />
         </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label>{t("donorProfile.location")}</Label>
-        <LocationPicker
-          lat={lat}
-          lng={lng}
-          onChange={(la, ln) => {
-            setLat(la);
-            setLng(ln);
-          }}
-        />
-        {lat != null && lng != null && (
-          <p className="text-muted-foreground text-xs">
-            {lat.toFixed(5)}, {lng.toFixed(5)}
-          </p>
-        )}
       </div>
 
       <Button type="submit" disabled={saving}>

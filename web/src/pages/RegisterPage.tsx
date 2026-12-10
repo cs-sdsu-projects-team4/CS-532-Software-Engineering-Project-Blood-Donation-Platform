@@ -7,7 +7,6 @@ import { useAuth } from "../auth/useAuth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import OAuthButtons from "@/components/OAuthButtons";
 import ThemeToggle from "@/components/ThemeToggle";
-import LocationPicker from "@/components/LocationPicker";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -31,8 +30,6 @@ export default function RegisterPage() {
   const [phone, setPhone] = useState("");
   const [ageOk, setAgeOk] = useState(false);
   const [radiusM, setRadiusM] = useState("10000");
-  const [lat, setLat] = useState<number | null>(null);
-  const [lng, setLng] = useState<number | null>(null);
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -59,10 +56,6 @@ export default function RegisterPage() {
       travel_radius_m: Number(radiusM),
     };
     if (phone.trim()) input.phone = phone.trim();
-    if (lat != null && lng != null) {
-      input.latitude = lat;
-      input.longitude = lng;
-    }
 
     try {
       await register(input);
@@ -165,26 +158,6 @@ export default function RegisterPage() {
                     onChange={(e) => setRadiusM(e.target.value)}
                   />
                 </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>{t("register.location")}</Label>
-                <p className="text-muted-foreground text-xs">
-                  {t("register.locationHelp")}
-                </p>
-                <LocationPicker
-                  lat={lat}
-                  lng={lng}
-                  onChange={(la, ln) => {
-                    setLat(la);
-                    setLng(ln);
-                  }}
-                />
-                {lat != null && lng != null && (
-                  <p className="text-muted-foreground text-xs">
-                    {lat.toFixed(5)}, {lng.toFixed(5)}
-                  </p>
-                )}
               </div>
 
               <label className="flex items-start gap-2 text-sm">

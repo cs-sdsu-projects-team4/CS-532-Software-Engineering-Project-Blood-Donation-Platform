@@ -77,6 +77,8 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 
 				r.Get("/donor/profile", api.getMyProfile)
 				r.Patch("/donor/profile", api.updateMyProfile)
+				// Browser-captured geolocation (private; matching only).
+				r.Put("/donor/location", api.updateMyLocation)
 
 				r.Get("/screening/questions", api.getQuestionnaire)
 				r.Post("/screening", api.submitScreening)
@@ -88,6 +90,7 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 				r.Get("/donor/matches/{id}/booking-options", api.matchBookingOptions)
 				r.Post("/donor/matches/{id}/appointment", api.bookAppointment)
 				r.Get("/donor/appointments", api.listMyAppointments)
+				r.Get("/donor/appointments/{id}", api.getMyAppointment)
 				r.Patch("/donor/appointments/{id}", api.cancelMyAppointment)
 
 				// Browse & respond to open approved requests (#10).

@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import AppointmentStatusBadge from "../components/AppointmentStatusBadge";
@@ -21,6 +22,7 @@ export default function DonorAppointmentsPage() {
   const load = useCallback(() => listMyAppointments(), []);
   const { data, error, loading, reload } = useAsync(load);
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
   return (
     <section>
@@ -65,12 +67,17 @@ export default function DonorAppointmentsPage() {
             </TableHeader>
             <TableBody>
               {data.map((appt) => (
-                <TableRow key={appt.id}>
+                <TableRow
+                  key={appt.id}
+                  onClick={() => navigate(`/donor/appointments/${appt.id}`)}
+                  className="cursor-pointer"
+                >
                   <TableCell>{formatDateTime(appt.scheduled_at)}</TableCell>
                   <TableCell>
                     <AppointmentStatusBadge status={appt.status} />
                   </TableCell>
-                  <TableCell>
+                  {/* Stop row-navigation when interacting with the actions. */}
+                  <TableCell onClick={(e) => e.stopPropagation()}>
                     {appt.status === "scheduled" ? (
                       <ConfirmDialog
                         trigger={
