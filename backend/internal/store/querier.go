@@ -127,11 +127,18 @@ type Querier interface {
 	// (FR-04), and within radius via PostGIS ST_DWithin. distance_m is captured now
 	// so results stay stable. ON CONFLICT keeps a donor to one match per request, so
 	// re-running is safe.
+	// Exclude donors whose account was deleted: a soft-deleted user keeps its
+	// donor_profile row (with its old location/contact), and without this join a
+	// re-registered donor's match would resolve to the stale account (#3).
 	MatchRequestDonors(ctx context.Context, arg MatchRequestDonorsParams) ([]DonorMatch, error)
 	PhoneExists(ctx context.Context, phone pgtype.Text) (bool, error)
 	// Removes a staff member from a clinic (the user account itself is untouched).
 	// Returns the id so a missing membership yields no rows -> 404.
 	RemoveClinicMember(ctx context.Context, arg RemoveClinicMemberParams) (int64, error)
+	// Drops a user from any clinic staff, used when the account itself is deleted so
+	// no orphaned membership is left behind (#1). A user staffs at most one clinic in
+	// the MVP, but this clears all rows defensively and is a no-op for non-staff.
+	RemoveClinicMembershipsForUser(ctx context.Context, userID int64) error
 	// Donor accepts/declines (FR-10). Guards ensure only the owning donor can respond
 	// and only from the 'notified' state, so a response can't be replayed or forged.
 	RespondToMatch(ctx context.Context, arg RespondToMatchParams) (DonorMatch, error)

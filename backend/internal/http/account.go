@@ -151,7 +151,16 @@ func (h *apiHandler) changePassword(w http.ResponseWriter, r *http.Request) {
 // account so its email/phone become reusable. The client clears its session.
 func (h *apiHandler) deleteAccount(w http.ResponseWriter, r *http.Request) {
 	id, _ := auth.IdentityFromContext(r.Context())
-	if _, err := h.queries.SoftDeleteUser(r.Context(), id.UserID); err != nil {
+	// Soft-delete the account AND drop any clinic membership in one tx, so a staff
+	// member who deletes their own account is also removed from the clinic roster
+	// (#1) — otherwise the membership row is orphaned and admins can't clean it up.
+	err := h.inTx(r.Context(), func(q store.Querier) error {
+		if _, e := q.SoftDeleteUser(r.Context(), id.UserID); e != nil {
+			return e
+		}
+		return q.RemoveClinicMembershipsForUser(r.Context(), id.UserID)
+	})
+	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			writeError(w, http.StatusNotFound, "not_found", "account not found")
 			return

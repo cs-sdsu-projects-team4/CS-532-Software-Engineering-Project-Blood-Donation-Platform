@@ -159,7 +159,7 @@ const listClinicMembers = `-- name: ListClinicMembers :many
 SELECT cm.id, cm.clinic_id, cm.user_id, cm.role, cm.created_at,
     u.full_name, u.email
 FROM clinic_members cm
-JOIN users u ON u.id = cm.user_id
+JOIN users u ON u.id = cm.user_id AND u.deleted_at IS NULL
 WHERE cm.clinic_id = $1
 ORDER BY cm.created_at
 `
@@ -271,6 +271,19 @@ func (q *Queries) RemoveClinicMember(ctx context.Context, arg RemoveClinicMember
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const removeClinicMembershipsForUser = `-- name: RemoveClinicMembershipsForUser :exec
+DELETE FROM clinic_members
+WHERE user_id = $1
+`
+
+// Drops a user from any clinic staff, used when the account itself is deleted so
+// no orphaned membership is left behind (#1). A user staffs at most one clinic in
+// the MVP, but this clears all rows defensively and is a no-op for non-staff.
+func (q *Queries) RemoveClinicMembershipsForUser(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, removeClinicMembershipsForUser, userID)
+	return err
 }
 
 const softDeleteClinic = `-- name: SoftDeleteClinic :one

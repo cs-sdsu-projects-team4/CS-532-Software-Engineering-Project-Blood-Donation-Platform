@@ -400,8 +400,13 @@ func (h *apiHandler) removeClinicMember(w http.ResponseWriter, r *http.Request) 
 		}); e != nil {
 			return e
 		}
-		_, e := q.SoftDeleteUser(r.Context(), userID)
-		return e
+		// The staff member may have already deleted their own account; a
+		// no-rows soft-delete there is fine and must NOT roll back the
+		// membership removal above (#1).
+		if _, e := q.SoftDeleteUser(r.Context(), userID); e != nil && !errors.Is(e, pgx.ErrNoRows) {
+			return e
+		}
+		return nil
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

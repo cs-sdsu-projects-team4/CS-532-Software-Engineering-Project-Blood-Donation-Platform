@@ -144,6 +144,48 @@ func TestRemoveClinicMember(t *testing.T) {
 	resp.Body.Close()
 }
 
+// A staff member deleting their own account must also lose their clinic
+// membership, otherwise the roster keeps an orphaned row an admin can't clear (#1).
+func TestDeleteAccountRemovesMembership(t *testing.T) {
+	e := newTestEnv(t)
+	defer e.close()
+
+	resp := e.do(t, http.MethodDelete, "/api/v1/account", e.employeeToken(t), nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("delete account: got %d, want 204", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	if _, ok := e.fake.memberships[3]; ok {
+		t.Fatalf("membership for self-deleted staff user 3 still present")
+	}
+	if _, ok := e.fake.usersByID[3]; ok {
+		t.Fatalf("user 3 was not soft-deleted")
+	}
+}
+
+// If a staff account was already soft-deleted but its membership lingers (a legacy
+// orphan from before the fix), the admin removal must still clear it rather than
+// 404 on the already-deleted account (#1).
+func TestRemoveClinicMemberAfterSelfDelete(t *testing.T) {
+	e := newTestEnv(t)
+	defer e.close()
+
+	u := e.fake.usersByID[3]
+	delete(e.fake.usersByID, 3)
+	delete(e.fake.usersByEmail, u.Email)
+
+	resp := e.do(t, http.MethodDelete, "/api/v1/admin/clinics/100/members/3", e.systemAdminToken(t), nil)
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("remove orphaned member: got %d, want 204", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	if _, ok := e.fake.memberships[3]; ok {
+		t.Fatalf("orphaned membership not removed")
+	}
+}
+
 func TestUpdateRequest(t *testing.T) {
 	e := newTestEnv(t)
 	defer e.close()
