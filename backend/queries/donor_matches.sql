@@ -25,6 +25,11 @@ JOIN donor_profiles dp
     )
     AND dp.location IS NOT NULL
     AND ST_DWithin(dp.location, r.location, r.radius_m)
+-- Exclude donors whose account was deleted: a soft-deleted user keeps its
+-- donor_profile row (with its old location/contact), and without this join a
+-- re-registered donor's match would resolve to the stale account (#3).
+JOIN users du
+    ON du.id = dp.user_id AND du.deleted_at IS NULL
 LEFT JOIN LATERAL (
     SELECT sr.has_flags
     FROM screening_responses sr
@@ -51,7 +56,7 @@ SELECT dm.id, dm.request_id, dm.donor_user_id, dm.distance_m, dm.status,
     dm.notified_at, dm.responded_at,
     u.full_name, u.email, u.phone
 FROM donor_matches dm
-JOIN users u ON u.id = dm.donor_user_id
+JOIN users u ON u.id = dm.donor_user_id AND u.deleted_at IS NULL
 WHERE dm.request_id = @request_id
 ORDER BY dm.distance_m NULLS LAST
 LIMIT @row_limit OFFSET @row_offset;
