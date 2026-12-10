@@ -12,6 +12,7 @@ import {
 } from "../lib/donor-api";
 import { getBookingOptions } from "../lib/availability-api";
 import type { DonorMatch, OpenRequest } from "../types/donor";
+import LocationMap from "@/components/LocationMap";
 import { DateTimePicker } from "@/components/DateTimePicker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -51,7 +52,17 @@ function minToHHMM(min: number): string {
 
 const DAY_KEYS = ["0", "1", "2", "3", "4", "5", "6"];
 
-function BookDialog({ matchId, onBooked }: { matchId: number; onBooked: () => void }) {
+function BookDialog({
+  matchId,
+  clinicLat,
+  clinicLng,
+  onBooked,
+}: {
+  matchId: number;
+  clinicLat: number | null;
+  clinicLng: number | null;
+  onBooked: () => void;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [slotId, setSlotId] = useState<string>("");
@@ -95,6 +106,13 @@ function BookDialog({ matchId, onBooked }: { matchId: number; onBooked: () => vo
         <DialogHeader>
           <DialogTitle>{t("donorMatches.bookTitle")}</DialogTitle>
         </DialogHeader>
+
+        {clinicLat != null && clinicLng != null && (
+          <div className="space-y-1">
+            <Label>{t("map.clinicLocation")}</Label>
+            <LocationMap lat={clinicLat} lng={clinicLng} />
+          </div>
+        )}
 
         {loading && <p className="text-muted-foreground text-sm">{t("common.loading")}</p>}
 
@@ -203,7 +221,14 @@ function MatchCard({ match, onChanged }: { match: DonorMatch; onChanged: () => v
               </Button>
             </>
           )}
-          {match.status === "accepted" && <BookDialog matchId={match.id} onBooked={onChanged} />}
+          {match.status === "accepted" && (
+            <BookDialog
+              matchId={match.id}
+              clinicLat={match.clinic_latitude}
+              clinicLng={match.clinic_longitude}
+              onBooked={onChanged}
+            />
+          )}
           {error && (
             <span role="alert" className="text-destructive text-xs">
               {error}

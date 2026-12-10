@@ -1,5 +1,8 @@
 import { apiFetch } from "./api";
-import type { Appointment } from "../types/appointment";
+import type {
+  Appointment,
+  DonorAppointmentDetail,
+} from "../types/appointment";
 import type {
   DonorMatch,
   DonorProfile,
@@ -22,6 +25,22 @@ export function updateMyProfile(
   return apiFetch<DonorProfile>("/v1/donor/profile", {
     method: "PATCH",
     body: input,
+  });
+}
+
+/**
+ * PUT /donor/location — silently store the browser's geolocation. Donors never
+ * pick a location on a map; the client captures it and sends it here (on login).
+ * The coordinates are private: used only for distance-to-clinic matching and
+ * never shown anywhere.
+ */
+export function setMyLocation(
+  latitude: number,
+  longitude: number,
+): Promise<void> {
+  return apiFetch<void>("/v1/donor/location", {
+    method: "PUT",
+    body: { latitude, longitude },
   });
 }
 
@@ -101,6 +120,16 @@ export function respondToOpenRequest(
 /** GET /donor/appointments — the caller's booked appointments. */
 export function listMyAppointments(): Promise<Appointment[]> {
   return apiFetch<Appointment[]>("/v1/donor/appointments");
+}
+
+/**
+ * GET /donor/appointments/{id} — one of the caller's appointments with the
+ * clinic context (name, address, map coordinates) needed to attend it.
+ */
+export function getMyAppointment(
+  id: number,
+): Promise<DonorAppointmentDetail> {
+  return apiFetch<DonorAppointmentDetail>(`/v1/donor/appointments/${id}`);
 }
 
 /** PATCH /donor/appointments/{id} — cancel the caller's own appointment. */

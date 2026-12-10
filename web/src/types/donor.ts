@@ -47,6 +47,8 @@ export interface DonorMatch {
   needed_by: string | null;
   clinic_id: number;
   clinic_name: string;
+  clinic_latitude: number | null;
+  clinic_longitude: number | null;
 }
 
 export type MatchDecision = "accept" | "decline";

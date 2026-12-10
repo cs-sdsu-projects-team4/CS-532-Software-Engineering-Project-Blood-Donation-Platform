@@ -26,3 +26,22 @@ export interface Appointment {
   created_at: string;
   updated_at: string;
 }
+
+/**
+ * A donor's own appointment with the clinic context they need to attend —
+ * returned by GET /donor/appointments/{id}. The donor's own location is never
+ * part of this.
+ */
+export interface DonorAppointmentDetail {
+  id: number;
+  request_id: number;
+  clinic_id: number;
+  scheduled_at: string;
+  status: AppointmentStatus;
+  created_at: string;
+  updated_at: string;
+  clinic_name: string;
+  clinic_address: string | null;
+  clinic_latitude: number | null;
+  clinic_longitude: number | null;
+}
