@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { setMyLocation } from "../lib/donor-api";
 
@@ -19,17 +19,20 @@ export function useDonorLocation(enabled: boolean): {
 } {
   const [denied, setDenied] = useState(false);
   const [dismissed, setDismissed] = useState(false);
-  // Guard against double-capture (e.g. React 18 StrictMode double-invoke, or a
-  // re-render while a request is in flight).
-  const captured = useRef(false);
 
   const dismiss = useCallback(() => setDismissed(true), []);
 
   useEffect(() => {
-    if (!enabled || captured.current) return;
+    if (!enabled) return;
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
-    captured.current = true;
 
+    // `active` is reset to false by the cleanup so StrictMode's mount→unmount→
+    // remount cycle re-runs this effect cleanly. We deliberately do NOT use a
+    // persistent ref to block re-entry: that ref survives the StrictMode remount,
+    // so the second run would bail before ever calling getCurrentPosition and the
+    // permission prompt would never appear (#2). The effect only depends on
+    // `enabled` (stable), so re-renders don't re-trigger it; a duplicate silent
+    // PUT under StrictMode is harmless.
     let active = true;
 
     const capture = () => {
