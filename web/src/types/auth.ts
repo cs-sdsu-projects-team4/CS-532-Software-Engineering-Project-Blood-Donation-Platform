@@ -38,6 +38,6 @@ export interface RegisterDonorInput {
   blood_type?: string; // one of the 8 types or "unknown"
   age_18_or_older: boolean;
   travel_radius_m?: number;
-  latitude?: number | null;
-  longitude?: number | null;
+  // Donors no longer send a location at registration; the browser's geolocation
+  // is captured silently after sign-in (PUT /donor/location).
 }

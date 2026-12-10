@@ -10,13 +10,16 @@ import {
   HeartPulse,
   LayoutDashboard,
   LogOut,
+  MapPin,
   Menu,
   Settings,
   UserCircle,
+  X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { useAuth } from "../auth/useAuth";
+import { useDonorLocation } from "../hooks/useDonorLocation";
 import type { Role } from "../types/auth";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -107,6 +110,12 @@ export default function RootLayout() {
     user.onboarding_complete === false &&
     location.pathname !== "/screening";
   const { t } = useTranslation();
+
+  // Capture the donor's browser location silently (for distance matching). If
+  // they've hard-denied it, show a dismissible hint — we can't re-prompt.
+  const { denied: locationDenied, dismiss: dismissLocation } = useDonorLocation(
+    user?.role === "donor",
+  );
 
   const visibleItems = user
     ? navItems.filter((item) => item.roles.includes(user.role))
@@ -235,6 +244,23 @@ export default function RootLayout() {
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+          {locationDenied && (
+            <div
+              role="status"
+              className="mb-6 flex items-start gap-3 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <p className="flex-1">{t("location.denied")}</p>
+              <button
+                type="button"
+                onClick={dismissLocation}
+                aria-label={t("common.dismiss")}
+                className="text-amber-700/70 hover:text-amber-900 dark:text-amber-300/70 dark:hover:text-amber-100"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          )}
           {mustOnboard ? <Navigate to="/screening" replace /> : <Outlet />}
         </main>
       </div>
