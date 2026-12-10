@@ -78,7 +78,8 @@ func (q *Queries) GetDonorMatch(ctx context.Context, id int64) (DonorMatch, erro
 
 const listMatchesForDonor = `-- name: ListMatchesForDonor :many
 SELECT dm.id, dm.request_id, dm.distance_m, dm.status, dm.notified_at, dm.responded_at,
-    r.blood_type, r.urgency, r.needed_by, r.clinic_id, c.name AS clinic_name
+    r.blood_type, r.urgency, r.needed_by, r.clinic_id, c.name AS clinic_name,
+    c.latitude AS clinic_latitude, c.longitude AS clinic_longitude
 FROM donor_matches dm
 JOIN blood_requests r ON r.id = dm.request_id
 JOIN clinics c ON c.id = r.clinic_id
@@ -94,20 +95,24 @@ type ListMatchesForDonorParams struct {
 }
 
 type ListMatchesForDonorRow struct {
-	ID          int64              `json:"id"`
-	RequestID   int64              `json:"request_id"`
-	DistanceM   pgtype.Float8      `json:"distance_m"`
-	Status      MatchStatus        `json:"status"`
-	NotifiedAt  pgtype.Timestamptz `json:"notified_at"`
-	RespondedAt pgtype.Timestamptz `json:"responded_at"`
-	BloodType   string             `json:"blood_type"`
-	Urgency     string             `json:"urgency"`
-	NeededBy    pgtype.Timestamptz `json:"needed_by"`
-	ClinicID    int64              `json:"clinic_id"`
-	ClinicName  string             `json:"clinic_name"`
+	ID              int64              `json:"id"`
+	RequestID       int64              `json:"request_id"`
+	DistanceM       pgtype.Float8      `json:"distance_m"`
+	Status          MatchStatus        `json:"status"`
+	NotifiedAt      pgtype.Timestamptz `json:"notified_at"`
+	RespondedAt     pgtype.Timestamptz `json:"responded_at"`
+	BloodType       string             `json:"blood_type"`
+	Urgency         string             `json:"urgency"`
+	NeededBy        pgtype.Timestamptz `json:"needed_by"`
+	ClinicID        int64              `json:"clinic_id"`
+	ClinicName      string             `json:"clinic_name"`
+	ClinicLatitude  pgtype.Float8      `json:"clinic_latitude"`
+	ClinicLongitude pgtype.Float8      `json:"clinic_longitude"`
 }
 
 // Donor-side view: "my matches" with the request context they need to respond.
+// Clinic coordinates ride along so the booking UI can show where the donor
+// would go (the donor's own location is never exposed).
 func (q *Queries) ListMatchesForDonor(ctx context.Context, arg ListMatchesForDonorParams) ([]ListMatchesForDonorRow, error) {
 	rows, err := q.db.Query(ctx, listMatchesForDonor, arg.DonorUserID, arg.RowOffset, arg.RowLimit)
 	if err != nil {
@@ -129,6 +134,8 @@ func (q *Queries) ListMatchesForDonor(ctx context.Context, arg ListMatchesForDon
 			&i.NeededBy,
 			&i.ClinicID,
 			&i.ClinicName,
+			&i.ClinicLatitude,
+			&i.ClinicLongitude,
 		); err != nil {
 			return nil, err
 		}

@@ -170,6 +170,43 @@ func (h *apiHandler) listMyAppointments(w http.ResponseWriter, r *http.Request) 
 	writeAppointments(w, rows)
 }
 
+// getMyAppointment handles GET /api/v1/donor/appointments/{id} — a donor's own
+// appointment with the clinic context they need to attend (name, address, map
+// coordinates for directions).
+func (h *apiHandler) getMyAppointment(w http.ResponseWriter, r *http.Request) {
+	id, _ := auth.IdentityFromContext(r.Context())
+	apptID, ok := parseIDParam(w, r, "id")
+	if !ok {
+		return
+	}
+	row, err := h.queries.GetDonorAppointmentDetail(r.Context(), apptID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "not_found", "appointment not found")
+			return
+		}
+		h.serverError(w, "get appointment detail", err)
+		return
+	}
+	if row.DonorUserID != id.UserID {
+		writeError(w, http.StatusNotFound, "not_found", "appointment not found")
+		return
+	}
+	writeJSON(w, http.StatusOK, donorAppointmentDetailResponse{
+		ID:              row.ID,
+		RequestID:       row.RequestID,
+		ClinicID:        row.ClinicID,
+		ScheduledAt:     tsString(row.ScheduledAt),
+		Status:          string(row.Status),
+		CreatedAt:       tsString(row.CreatedAt),
+		UpdatedAt:       tsString(row.UpdatedAt),
+		ClinicName:      row.ClinicName,
+		ClinicAddress:   textPtr(row.ClinicAddress),
+		ClinicLatitude:  floatPtr(row.ClinicLatitude),
+		ClinicLongitude: floatPtr(row.ClinicLongitude),
+	})
+}
+
 // cancelMyAppointment handles PATCH /api/v1/donor/appointments/{id} — a donor
 // cancels their own slot, freeing it for rebooking.
 func (h *apiHandler) cancelMyAppointment(w http.ResponseWriter, r *http.Request) {
@@ -288,6 +325,22 @@ type appointmentResponse struct {
 	Status      string `json:"status"`
 	CreatedAt   string `json:"created_at"`
 	UpdatedAt   string `json:"updated_at"`
+}
+
+// donorAppointmentDetailResponse carries the clinic context a donor needs to
+// attend their appointment. The donor's own location is never part of this.
+type donorAppointmentDetailResponse struct {
+	ID              int64    `json:"id"`
+	RequestID       int64    `json:"request_id"`
+	ClinicID        int64    `json:"clinic_id"`
+	ScheduledAt     string   `json:"scheduled_at"`
+	Status          string   `json:"status"`
+	CreatedAt       string   `json:"created_at"`
+	UpdatedAt       string   `json:"updated_at"`
+	ClinicName      string   `json:"clinic_name"`
+	ClinicAddress   *string  `json:"clinic_address"`
+	ClinicLatitude  *float64 `json:"clinic_latitude"`
+	ClinicLongitude *float64 `json:"clinic_longitude"`
 }
 
 func toAppointmentResponse(a store.Appointment) appointmentResponse {

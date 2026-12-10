@@ -13,6 +13,18 @@ SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_a
 FROM appointments
 WHERE id = @id;
 
+-- name: GetDonorAppointmentDetail :one
+-- A donor's single appointment with the clinic context they need to attend:
+-- name, address, and coordinates for the map + directions. Ownership is checked
+-- in the handler against the caller.
+SELECT a.id, a.request_id, a.donor_user_id, a.clinic_id, a.scheduled_at,
+    a.status, a.created_at, a.updated_at,
+    c.name AS clinic_name, c.address AS clinic_address,
+    c.latitude AS clinic_latitude, c.longitude AS clinic_longitude
+FROM appointments a
+JOIN clinics c ON c.id = a.clinic_id
+WHERE a.id = @id;
+
 -- name: ListAppointmentsForDonor :many
 SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
 FROM appointments

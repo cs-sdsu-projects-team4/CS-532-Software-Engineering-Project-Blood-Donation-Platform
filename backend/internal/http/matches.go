@@ -26,17 +26,19 @@ func (h *apiHandler) listMyMatches(w http.ResponseWriter, r *http.Request) {
 	out := make([]donorMatchResponse, 0, len(rows))
 	for _, m := range rows {
 		out = append(out, donorMatchResponse{
-			ID:          m.ID,
-			RequestID:   m.RequestID,
-			DistanceM:   floatPtr(m.DistanceM),
-			Status:      string(m.Status),
-			NotifiedAt:  tsPtr(m.NotifiedAt),
-			RespondedAt: tsPtr(m.RespondedAt),
-			BloodType:   m.BloodType,
-			Urgency:     m.Urgency,
-			NeededBy:    tsPtr(m.NeededBy),
-			ClinicID:    m.ClinicID,
-			ClinicName:  m.ClinicName,
+			ID:              m.ID,
+			RequestID:       m.RequestID,
+			DistanceM:       floatPtr(m.DistanceM),
+			Status:          string(m.Status),
+			NotifiedAt:      tsPtr(m.NotifiedAt),
+			RespondedAt:     tsPtr(m.RespondedAt),
+			BloodType:       m.BloodType,
+			Urgency:         m.Urgency,
+			NeededBy:        tsPtr(m.NeededBy),
+			ClinicID:        m.ClinicID,
+			ClinicName:      m.ClinicName,
+			ClinicLatitude:  floatPtr(m.ClinicLatitude),
+			ClinicLongitude: floatPtr(m.ClinicLongitude),
 		})
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -97,15 +99,17 @@ func (h *apiHandler) respondToMatch(w http.ResponseWriter, r *http.Request) {
 
 // donorMatchResponse is a match from the donor's perspective (with request context).
 type donorMatchResponse struct {
-	ID          int64    `json:"id"`
-	RequestID   int64    `json:"request_id"`
-	DistanceM   *float64 `json:"distance_m"`
-	Status      string   `json:"status"`
-	NotifiedAt  *string  `json:"notified_at"`
-	RespondedAt *string  `json:"responded_at"`
-	BloodType   string   `json:"blood_type"`
-	Urgency     string   `json:"urgency"`
-	NeededBy    *string  `json:"needed_by"`
-	ClinicID    int64    `json:"clinic_id"`
-	ClinicName  string   `json:"clinic_name"`
+	ID              int64    `json:"id"`
+	RequestID       int64    `json:"request_id"`
+	DistanceM       *float64 `json:"distance_m"`
+	Status          string   `json:"status"`
+	NotifiedAt      *string  `json:"notified_at"`
+	RespondedAt     *string  `json:"responded_at"`
+	BloodType       string   `json:"blood_type"`
+	Urgency         string   `json:"urgency"`
+	NeededBy        *string  `json:"needed_by"`
+	ClinicID        int64    `json:"clinic_id"`
+	ClinicName      string   `json:"clinic_name"`
+	ClinicLatitude  *float64 `json:"clinic_latitude"`
+	ClinicLongitude *float64 `json:"clinic_longitude"`
 }
