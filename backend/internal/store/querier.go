@@ -117,6 +117,11 @@ type Querier interface {
 	// System-admin audit feed: the most recent entries across all entities (FR-13).
 	ListRecentActivityLogs(ctx context.Context, rowLimit int32) ([]ActivityLog, error)
 	MarkAuthTokenUsed(ctx context.Context, id int64) error
+	// Accept a match as part of booking, so a donor books in one step instead of
+	// accepting then booking separately (#3). Idempotent: accepts from 'notified' or
+	// an already-'accepted' match, so re-booking after a cancel still works. Only the
+	// owning donor can do this.
+	MarkMatchAccepted(ctx context.Context, arg MarkMatchAcceptedParams) (DonorMatch, error)
 	// Explicit SQL for donor_matches — the output of the deterministic matching
 	// pipeline (FR-07/08) and the donor's accept/decline surface (FR-10).
 	// The pipeline's DB step: for an APPROVED request, record a match for every
@@ -139,6 +144,10 @@ type Querier interface {
 	// no orphaned membership is left behind (#1). A user staffs at most one clinic in
 	// the MVP, but this clears all rows defensively and is a no-op for non-staff.
 	RemoveClinicMembershipsForUser(ctx context.Context, userID int64) error
+	// When an appointment is cancelled, return the donor's match to 'notified' so the
+	// clinic no longer counts them as committed and the donor can book again (#2). A
+	// no-op when no match exists (e.g. a booking made from an open request).
+	ResetMatchForRebooking(ctx context.Context, arg ResetMatchForRebookingParams) error
 	// Donor accepts/declines (FR-10). Guards ensure only the owning donor can respond
 	// and only from the 'notified' state, so a response can't be replayed or forged.
 	RespondToMatch(ctx context.Context, arg RespondToMatchParams) (DonorMatch, error)

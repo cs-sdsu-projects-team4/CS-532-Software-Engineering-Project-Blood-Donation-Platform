@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Blood Donation Coordination API
-  version: 0.5.0
+  version: 0.6.0
   description: >
     REST contract for the Blood Donation Coordination App. Covers the
     account/access foundation (donor registration, JWT auth, profiles, screening —
@@ -390,10 +390,13 @@ paths:
   /api/v1/donor/matches/{id}/appointment:
     post:
       tags: [appointments]
-      summary: Book an appointment for an accepted match (FR-11)
+      summary: Book an appointment for a match (FR-11)
       description: >
-        The donor must have accepted the match. The chosen slot is rejected with
-        409 if it double-books the donor or the clinic.
+        Booking is the accept step: a donor can book straight from a notified
+        match and it is marked accepted in the same transaction. A declined or
+        expired match returns 409. The time is rejected with 400 if it falls
+        after the request's needed_by, and with 409 if it double-books the donor
+        or the clinic.
       parameters: [{ $ref: "#/components/parameters/IdParam" }]
       requestBody:
         required: true

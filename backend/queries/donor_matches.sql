@@ -83,6 +83,26 @@ SET status = @status, responded_at = now()
 WHERE id = @id AND donor_user_id = @donor_user_id AND status = 'notified'
 RETURNING id, request_id, donor_user_id, distance_m, status, notified_at, responded_at, created_at;
 
+-- name: MarkMatchAccepted :one
+-- Accept a match as part of booking, so a donor books in one step instead of
+-- accepting then booking separately (#3). Idempotent: accepts from 'notified' or
+-- an already-'accepted' match, so re-booking after a cancel still works. Only the
+-- owning donor can do this.
+UPDATE donor_matches
+SET status = 'accepted', responded_at = now()
+WHERE id = @id AND donor_user_id = @donor_user_id
+    AND status IN ('notified', 'accepted')
+RETURNING id, request_id, donor_user_id, distance_m, status, notified_at, responded_at, created_at;
+
+-- name: ResetMatchForRebooking :exec
+-- When an appointment is cancelled, return the donor's match to 'notified' so the
+-- clinic no longer counts them as committed and the donor can book again (#2). A
+-- no-op when no match exists (e.g. a booking made from an open request).
+UPDATE donor_matches
+SET status = 'notified', responded_at = NULL
+WHERE request_id = @request_id AND donor_user_id = @donor_user_id
+    AND status = 'accepted';
+
 -- name: ListOpenRequestsForDonor :many
 -- Approved requests a donor is eligible for but not yet matched to, so donors
 -- who registered after approval still see open opportunities (#10). Blood

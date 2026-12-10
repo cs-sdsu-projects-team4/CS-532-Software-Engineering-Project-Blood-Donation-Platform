@@ -18,16 +18,16 @@ func TestBookAppointment(t *testing.T) {
 	defer e.close()
 	tok := e.donorToken(t)
 	e.fake.requests[10] = store.GetBloodRequestRow{ID: 10, ClinicID: 100, Status: store.RequestStatusApproved}
-	e.fake.matches[5] = store.DonorMatch{ID: 5, RequestID: 10, DonorUserID: 1, Status: store.MatchStatusAccepted}
 	e.fake.matches[8] = store.DonorMatch{ID: 8, RequestID: 10, DonorUserID: 1, Status: store.MatchStatusNotified}
+	e.fake.matches[9] = store.DonorMatch{ID: 9, RequestID: 10, DonorUserID: 1, Status: store.MatchStatusDeclined}
 	// A future open slot at clinic 100, and one belonging to a different clinic.
 	e.fake.slots[1] = store.AppointmentSlot{ID: 1, ClinicID: 100, StartsAt: futureTS()}
 	e.fake.slots[2] = store.AppointmentSlot{ID: 2, ClinicID: 999, StartsAt: futureTS()}
 
 	// Negative cases run first; the successful booking (last) leaves the donor
 	// with an appointment, which would otherwise trip the one-booking guard.
-	t.Run("cannot book a match that is not accepted", func(t *testing.T) {
-		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/8/appointment", tok, map[string]any{"slot_id": 1})
+	t.Run("declined match cannot be booked", func(t *testing.T) {
+		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/9/appointment", tok, map[string]any{"slot_id": 1})
 		if resp.StatusCode != http.StatusConflict {
 			t.Fatalf("got %d, want 409", resp.StatusCode)
 		}
@@ -35,15 +35,17 @@ func TestBookAppointment(t *testing.T) {
 	})
 
 	t.Run("slot at a different clinic rejected", func(t *testing.T) {
-		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/5/appointment", tok, map[string]any{"slot_id": 2})
+		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/8/appointment", tok, map[string]any{"slot_id": 2})
 		if resp.StatusCode != http.StatusBadRequest {
 			t.Fatalf("got %d, want 400", resp.StatusCode)
 		}
 		resp.Body.Close()
 	})
 
-	t.Run("book an accepted match at a clinic slot", func(t *testing.T) {
-		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/5/appointment", tok, map[string]any{"slot_id": 1})
+	// Booking a 'notified' match is the single accept-and-reserve step (#3): it
+	// succeeds AND flips the match to 'accepted'.
+	t.Run("booking a notified match accepts and reserves in one step", func(t *testing.T) {
+		resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/8/appointment", tok, map[string]any{"slot_id": 1})
 		if resp.StatusCode != http.StatusCreated {
 			t.Fatalf("got %d, want 201", resp.StatusCode)
 		}
@@ -52,7 +54,31 @@ func TestBookAppointment(t *testing.T) {
 		if out.Status != "scheduled" || out.ClinicID != 100 {
 			t.Fatalf("unexpected appointment: %+v", out)
 		}
+		if e.fake.matches[8].Status != store.MatchStatusAccepted {
+			t.Fatalf("match 8 status = %q, want accepted", e.fake.matches[8].Status)
+		}
 	})
+}
+
+// A donor can't book a time after the request's needed-by (#1).
+func TestBookAppointmentNeededBy(t *testing.T) {
+	e := newTestEnv(t)
+	defer e.close()
+	tok := e.donorToken(t)
+	soon := pgtype.Timestamptz{Time: time.Now().Add(1 * time.Hour), Valid: true}
+	e.fake.requests[11] = store.GetBloodRequestRow{ID: 11, ClinicID: 100, Status: store.RequestStatusApproved, NeededBy: soon}
+	e.fake.matches[12] = store.DonorMatch{ID: 12, RequestID: 11, DonorUserID: 1, Status: store.MatchStatusNotified}
+	// Slot is well after needed_by (48h out vs 1h) -> must be rejected.
+	e.fake.slots[3] = store.AppointmentSlot{ID: 3, ClinicID: 100, StartsAt: futureTS()}
+
+	resp := e.do(t, http.MethodPost, "/api/v1/donor/matches/12/appointment", tok, map[string]any{"slot_id": 3})
+	if resp.StatusCode != http.StatusBadRequest {
+		t.Fatalf("got %d, want 400", resp.StatusCode)
+	}
+	resp.Body.Close()
+	if e.fake.matches[12].Status != store.MatchStatusNotified {
+		t.Fatalf("match 12 should stay notified after a rejected booking, got %q", e.fake.matches[12].Status)
+	}
 }
 
 func TestBookAppointmentValidation(t *testing.T) {
@@ -83,10 +109,12 @@ func TestBookAppointmentValidation(t *testing.T) {
 func TestCancelMyAppointment(t *testing.T) {
 	e := newTestEnv(t)
 	defer e.close()
-	e.fake.appointments[7] = store.Appointment{ID: 7, DonorUserID: 1, ClinicID: 100, Status: store.AppointmentStatusScheduled}
+	e.fake.appointments[7] = store.Appointment{ID: 7, RequestID: 10, DonorUserID: 1, ClinicID: 100, Status: store.AppointmentStatusScheduled}
 	e.fake.appointments[8] = store.Appointment{ID: 8, DonorUserID: 2, ClinicID: 100, Status: store.AppointmentStatusScheduled}
+	// The match the donor accepted when booking appointment 7.
+	e.fake.matches[20] = store.DonorMatch{ID: 20, RequestID: 10, DonorUserID: 1, Status: store.MatchStatusAccepted}
 
-	t.Run("cancel own appointment", func(t *testing.T) {
+	t.Run("cancel own appointment resets the match", func(t *testing.T) {
 		resp := e.do(t, http.MethodPatch, "/api/v1/donor/appointments/7", e.donorToken(t), nil)
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("got %d, want 200", resp.StatusCode)
@@ -95,6 +123,10 @@ func TestCancelMyAppointment(t *testing.T) {
 		decodeBody(t, resp, &out)
 		if out.Status != "cancelled" {
 			t.Fatalf("status = %q, want cancelled", out.Status)
+		}
+		// The clinic should no longer see the donor as committed (#2).
+		if e.fake.matches[20].Status != store.MatchStatusNotified {
+			t.Fatalf("match 20 status = %q, want notified after cancel", e.fake.matches[20].Status)
 		}
 	})
 
