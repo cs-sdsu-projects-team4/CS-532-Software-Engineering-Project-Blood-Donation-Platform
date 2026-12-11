@@ -2,7 +2,7 @@
 // `offset` query params; we fetch a fixed page size and infer "there's a next
 // page" from a full page (the backend doesn't return a total count).
 
-export const PAGE_SIZE = 20;
+export const PAGE_SIZE = 10;
 
 export interface PageOpts {
   limit?: number;
