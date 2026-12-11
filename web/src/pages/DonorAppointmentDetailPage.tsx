@@ -71,6 +71,11 @@ export default function DonorAppointmentDetailPage() {
                     {appt.clinic_address}
                   </Field>
                 )}
+                {appt.request_notes && (
+                  <Field label={t("donorAppointmentDetail.clinicComment")}>
+                    {appt.request_notes}
+                  </Field>
+                )}
               </dl>
             </CardContent>
           </Card>

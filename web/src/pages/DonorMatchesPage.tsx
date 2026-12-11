@@ -235,6 +235,7 @@ function OpportunityCard({
   urgency,
   distanceM,
   neededBy,
+  note,
   children,
 }: {
   clinicName: string;
@@ -243,6 +244,7 @@ function OpportunityCard({
   urgency: string;
   distanceM: number | null;
   neededBy: string | null;
+  note?: string | null;
   children: React.ReactNode;
 }) {
   const { t } = useTranslation();
@@ -259,6 +261,11 @@ function OpportunityCard({
             · {formatDistance(distanceM)} · {t("donorMatches.neededBy")}:{" "}
             {formatDateTime(neededBy)}
           </p>
+          {note && (
+            <p className="text-muted-foreground mt-1 text-xs italic">
+              {t("donorMatches.clinicComment")}: {note}
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">{children}</div>
       </CardContent>
@@ -289,6 +296,7 @@ function BookedCard({
       urgency={match.urgency}
       distanceM={match.distance_m}
       neededBy={match.needed_by}
+      note={match.notes}
     >
       <span className="text-muted-foreground text-sm">
         {formatDateTime(appointment.scheduled_at)}
@@ -351,6 +359,7 @@ function MatchCard({
       urgency={match.urgency}
       distanceM={match.distance_m}
       neededBy={match.needed_by}
+      note={match.notes}
     >
       {canBook ? (
         <BookDialog

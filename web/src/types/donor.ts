@@ -45,6 +45,7 @@ export interface DonorMatch {
   blood_type: string;
   urgency: string;
   needed_by: string | null;
+  notes: string | null;
   clinic_id: number;
   clinic_name: string;
   clinic_latitude: number | null;

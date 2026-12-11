@@ -40,8 +40,10 @@ export interface DonorAppointmentDetail {
   status: AppointmentStatus;
   created_at: string;
   updated_at: string;
+  completed_at: string | null;
   clinic_name: string;
   clinic_address: string | null;
   clinic_latitude: number | null;
   clinic_longitude: number | null;
+  request_notes: string | null;
 }

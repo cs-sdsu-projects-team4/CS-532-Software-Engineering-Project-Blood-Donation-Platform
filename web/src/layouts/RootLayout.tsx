@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Clock,
   Droplet,
+  FileText,
   HeartPulse,
   LayoutDashboard,
   LogOut,
@@ -63,6 +64,12 @@ const navItems: NavItem[] = [
     roles: ["donor"],
   },
   {
+    to: "/donor/records",
+    labelKey: "nav.records",
+    icon: FileText,
+    roles: ["donor"],
+  },
+  {
     to: "/requests",
     labelKey: "nav.requests",
     icon: ClipboardList,
@@ -78,6 +85,12 @@ const navItems: NavItem[] = [
     to: "/slots",
     labelKey: "nav.availability",
     icon: Clock,
+    roles: ["clinic_employee", "clinic_admin"],
+  },
+  {
+    to: "/records",
+    labelKey: "nav.clinicRecords",
+    icon: FileText,
     roles: ["clinic_employee", "clinic_admin"],
   },
   {

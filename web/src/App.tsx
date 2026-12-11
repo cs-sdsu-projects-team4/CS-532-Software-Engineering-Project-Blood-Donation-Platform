@@ -14,6 +14,8 @@ import DonorMatchesPage from "./pages/DonorMatchesPage.tsx";
 import DonorAppointmentsPage from "./pages/DonorAppointmentsPage.tsx";
 import DonorAppointmentDetailPage from "./pages/DonorAppointmentDetailPage.tsx";
 import DonorProfilePage from "./pages/DonorProfilePage.tsx";
+import DonorRecordsPage from "./pages/DonorRecordsPage.tsx";
+import DonorRecordDetailPage from "./pages/DonorRecordDetailPage.tsx";
 import SettingsPage from "./pages/SettingsPage.tsx";
 import RequestsPage from "./pages/RequestsPage.tsx";
 import NewRequestPage from "./pages/NewRequestPage.tsx";
@@ -21,6 +23,8 @@ import RequestDetailPage from "./pages/RequestDetailPage.tsx";
 import EditRequestPage from "./pages/EditRequestPage.tsx";
 import AppointmentsPage from "./pages/AppointmentsPage.tsx";
 import ClinicSlotsPage from "./pages/ClinicSlotsPage.tsx";
+import ClinicRecordsPage from "./pages/ClinicRecordsPage.tsx";
+import ClinicRecordDetailPage from "./pages/ClinicRecordDetailPage.tsx";
 import ClinicsPage from "./pages/ClinicsPage.tsx";
 import NewClinicPage from "./pages/NewClinicPage.tsx";
 import EditClinicPage from "./pages/EditClinicPage.tsx";
@@ -56,6 +60,11 @@ export default function App() {
                 element={<DonorAppointmentDetailPage />}
               />
               <Route path="donor/profile" element={<DonorProfilePage />} />
+              <Route path="donor/records" element={<DonorRecordsPage />} />
+              <Route
+                path="donor/records/:id"
+                element={<DonorRecordDetailPage />}
+              />
             </Route>
 
             {/* Clinic staff only */}
@@ -70,6 +79,8 @@ export default function App() {
               <Route path="requests/:id/edit" element={<EditRequestPage />} />
               <Route path="appointments" element={<AppointmentsPage />} />
               <Route path="slots" element={<ClinicSlotsPage />} />
+              <Route path="records" element={<ClinicRecordsPage />} />
+              <Route path="records/:id" element={<ClinicRecordDetailPage />} />
             </Route>
 
             {/* System admin only */}
