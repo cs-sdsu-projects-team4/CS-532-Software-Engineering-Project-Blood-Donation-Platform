@@ -1,0 +1,7 @@
+.expo/
+.env*
+!.env.example
+android/
+ios/
+google-services.json
+GoogleService-Info.plist

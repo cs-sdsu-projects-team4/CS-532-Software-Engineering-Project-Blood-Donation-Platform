@@ -1,0 +1,24 @@
+{
+  "name": "blood-donation-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "main": "expo/AppEntry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "typecheck": "tsc --noEmit",
+    "sync-theme": "node scripts/sync-theme.mjs",
+    "test:api": "node scripts/check-api.cjs"
+  },
+  "dependencies": {
+    "expo": "~53.0.0",
+    "expo-secure-store": "~14.2.3",
+    "expo-status-bar": "~2.2.3",
+    "react": "19.0.0",
+    "react-native": "0.79.6"
+  },
+  "devDependencies": {
+    "@types/react": "~19.0.10",
+    "typescript": "~5.8.3"
+  }
+}
