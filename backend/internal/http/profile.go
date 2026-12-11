@@ -7,7 +7,6 @@ import (
 
 	"github.com/blood-donation/backend/internal/auth"
 	"github.com/blood-donation/backend/internal/domain"
-	"github.com/blood-donation/backend/internal/matching"
 	"github.com/blood-donation/backend/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -126,22 +125,14 @@ func (h *apiHandler) updateMyProfile(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "invalid_request", "last_donation_date must be YYYY-MM-DD")
 			return
 		}
-		now := time.Now()
-		if t.After(now) {
+		// A recorded donation date is authoritative, so a donor can only move it
+		// forward, never to an earlier date (#2) — they can't rewind a known
+		// donation into the past to shorten the cooldown. A later date is fine (a
+		// more recent donation).
+		if cur.LastDonationDate.Valid && t.Before(cur.LastDonationDate.Time) {
 			writeError(w, http.StatusBadRequest, "invalid_request",
-				"last_donation_date cannot be in the future")
+				"last_donation_date can't be moved to an earlier date than your recorded donation")
 			return
-		}
-		// A donor can't backdate their last donation to escape the cooldown (#2):
-		// while an existing donation is still inside the interval, the date may only
-		// move forward (a more recent donation), never earlier.
-		if cur.LastDonationDate.Valid {
-			cooldownEnd := cur.LastDonationDate.Time.AddDate(0, 0, matching.MinDonationIntervalDays)
-			if cooldownEnd.After(now) && t.Before(cur.LastDonationDate.Time) {
-				writeError(w, http.StatusBadRequest, "invalid_request",
-					"you can't move your last donation date earlier during the donation waiting period")
-				return
-			}
 		}
 		params.LastDonationDate = pgtype.Date{Time: t, Valid: true}
 	}
