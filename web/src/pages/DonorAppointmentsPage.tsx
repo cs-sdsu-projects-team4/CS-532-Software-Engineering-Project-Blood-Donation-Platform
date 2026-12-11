@@ -1,10 +1,11 @@
-import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import AppointmentStatusBadge from "../components/AppointmentStatusBadge";
 import ConfirmDialog from "../components/ConfirmDialog";
-import { useAsync } from "../hooks/useAsync";
+import { EmptyState, ErrorState, Loading } from "@/components/states";
+import { Pagination } from "@/components/Pagination";
+import { usePagedList } from "../hooks/usePagedList";
 import { formatDateTime } from "../lib/format";
 import { cancelMyAppointment, listMyAppointments } from "../lib/donor-api";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,8 @@ import {
 } from "@/components/ui/table";
 
 export default function DonorAppointmentsPage() {
-  const load = useCallback(() => listMyAppointments(), []);
-  const { data, error, loading, reload } = useAsync(load);
+  const { data, error, loading, reload, page, hasPrev, hasNext, next, prev } =
+    usePagedList(listMyAppointments);
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -30,29 +31,12 @@ export default function DonorAppointmentsPage() {
         {t("donorAppointments.title")}
       </h1>
 
-      {loading && (
-        <p className="text-muted-foreground mt-6" role="status">
-          {t("common.loading")}
-        </p>
-      )}
+      {loading && <Loading />}
 
-      {error && !loading && (
-        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
-          {error}{" "}
-          <button
-            type="button"
-            onClick={reload}
-            className="font-medium underline hover:no-underline"
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
+      {error && !loading && <ErrorState message={error} onRetry={reload} />}
 
       {!loading && !error && data && data.length === 0 && (
-        <p className="text-muted-foreground mt-6">
-          {t("donorAppointments.empty")}
-        </p>
+        <EmptyState message={t("donorAppointments.empty")} />
       )}
 
       {!loading && !error && data && data.length > 0 && (
@@ -70,7 +54,18 @@ export default function DonorAppointmentsPage() {
                 <TableRow
                   key={appt.id}
                   onClick={() => navigate(`/donor/appointments/${appt.id}`)}
-                  className="cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      navigate(`/donor/appointments/${appt.id}`);
+                    }
+                  }}
+                  tabIndex={0}
+                  role="link"
+                  aria-label={t("donorAppointments.viewDetail", {
+                    time: formatDateTime(appt.scheduled_at),
+                  })}
+                  className="focus-visible:ring-ring cursor-pointer focus-visible:outline-none focus-visible:ring-2"
                 >
                   <TableCell>{formatDateTime(appt.scheduled_at)}</TableCell>
                   <TableCell>
@@ -105,6 +100,16 @@ export default function DonorAppointmentsPage() {
             </TableBody>
           </Table>
         </Card>
+      )}
+
+      {!loading && !error && (
+        <Pagination
+          page={page}
+          hasPrev={hasPrev}
+          hasNext={hasNext}
+          onPrev={prev}
+          onNext={next}
+        />
       )}
     </section>
   );

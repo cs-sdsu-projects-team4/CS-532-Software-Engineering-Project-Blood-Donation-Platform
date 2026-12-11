@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { pageQuery, type PageOpts } from "./paging";
 import type {
   Appointment,
   DonorAppointmentDetail,
@@ -106,20 +107,24 @@ export function listOpenRequests(): Promise<OpenRequest[]> {
   return apiFetch<OpenRequest[]>("/v1/donor/open-requests");
 }
 
-/** POST /donor/open-requests/{id}/respond — accept/decline an open request. */
+/**
+ * POST /donor/open-requests/{id}/respond — accept/decline an open request.
+ * Accepting materialises a match and returns its id so the caller can book it
+ * straight away (one-step reserve, #3).
+ */
 export function respondToOpenRequest(
   requestId: number,
   decision: MatchDecision,
-): Promise<void> {
-  return apiFetch<void>(`/v1/donor/open-requests/${requestId}/respond`, {
-    method: "POST",
-    body: { decision },
-  });
+): Promise<{ match_id: number; status: string }> {
+  return apiFetch<{ match_id: number; status: string }>(
+    `/v1/donor/open-requests/${requestId}/respond`,
+    { method: "POST", body: { decision } },
+  );
 }
 
-/** GET /donor/appointments — the caller's booked appointments. */
-export function listMyAppointments(): Promise<Appointment[]> {
-  return apiFetch<Appointment[]>("/v1/donor/appointments");
+/** GET /donor/appointments — the caller's booked appointments (paged). */
+export function listMyAppointments(opts?: PageOpts): Promise<Appointment[]> {
+  return apiFetch<Appointment[]>(`/v1/donor/appointments${pageQuery(opts)}`);
 }
 
 /**

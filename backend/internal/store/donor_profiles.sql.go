@@ -141,6 +141,26 @@ func (q *Queries) SetDonorBloodType(ctx context.Context, arg SetDonorBloodTypePa
 	return err
 }
 
+const setDonorLastDonation = `-- name: SetDonorLastDonation :exec
+UPDATE donor_profiles
+SET last_donation_date = $1, updated_at = now()
+WHERE user_id = $2
+`
+
+type SetDonorLastDonationParams struct {
+	LastDonationDate pgtype.Date `json:"last_donation_date"`
+	UserID           int64       `json:"user_id"`
+}
+
+// Records a donation date on the donor's profile. Called when a clinic marks an
+// appointment completed (#2), so the donation-interval cooldown (56 days) is
+// enforced by matching from an authoritative, clinic-confirmed date rather than
+// a self-reported one.
+func (q *Queries) SetDonorLastDonation(ctx context.Context, arg SetDonorLastDonationParams) error {
+	_, err := q.db.Exec(ctx, setDonorLastDonation, arg.LastDonationDate, arg.UserID)
+	return err
+}
+
 const setDonorLocation = `-- name: SetDonorLocation :exec
 UPDATE donor_profiles
 SET

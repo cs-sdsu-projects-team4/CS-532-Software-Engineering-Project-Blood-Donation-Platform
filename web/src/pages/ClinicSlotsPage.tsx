@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import ConfirmDialog from "../components/ConfirmDialog";
 import { DateTimePicker } from "../components/DateTimePicker";
+import { EmptyState, ErrorState, Loading } from "@/components/states";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import { getAvailability, putAvailability } from "../lib/availability-api";
@@ -77,7 +78,7 @@ function SlotsManager() {
     <div className="mt-6">
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-56 flex-1">
-          <DateTimePicker value={newSlot} onChange={setNewSlot} />
+          <DateTimePicker value={newSlot} onChange={setNewSlot} minDate={new Date()} />
         </div>
         <Button onClick={add} disabled={adding || !newSlot}>
           {adding ? t("slots.adding") : t("slots.add")}
@@ -85,10 +86,10 @@ function SlotsManager() {
         {addError && <span role="alert" className="text-destructive text-sm">{addError}</span>}
       </div>
 
-      {loading && <p className="text-muted-foreground mt-4 text-sm">{t("common.loading")}</p>}
-      {error && <p className="text-destructive mt-4 text-sm">{error}</p>}
+      {loading && <Loading />}
+      {error && <ErrorState message={error} onRetry={reload} />}
       {!loading && !error && data && data.length === 0 && (
-        <p className="text-muted-foreground mt-4 text-sm">{t("slots.empty")}</p>
+        <EmptyState message={t("slots.empty")} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <Card className="mt-4 overflow-hidden py-0">
@@ -296,15 +297,8 @@ export default function ClinicSlotsPage() {
       <p className="text-muted-foreground mt-1 text-sm">{t("availability.subtitle")}</p>
 
       <div className="mt-6">
-        {loading && <p className="text-muted-foreground" role="status">{t("common.loading")}</p>}
-        {error && !loading && (
-          <div className="bg-destructive/10 text-destructive rounded-md px-4 py-3 text-sm">
-            {error}{" "}
-            <button type="button" onClick={reload} className="font-medium underline hover:no-underline">
-              {t("common.retry")}
-            </button>
-          </div>
-        )}
+        {loading && <Loading />}
+        {error && !loading && <ErrorState message={error} onRetry={reload} />}
         {!loading && !error && data && <AvailabilityEditor initial={data} />}
       </div>
     </section>

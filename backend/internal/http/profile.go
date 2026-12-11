@@ -125,6 +125,20 @@ func (h *apiHandler) updateMyProfile(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusBadRequest, "invalid_request", "last_donation_date must be YYYY-MM-DD")
 			return
 		}
+		// A donation can't have happened on a day that hasn't arrived yet (#2).
+		if t.After(time.Now()) {
+			writeError(w, http.StatusBadRequest, "invalid_request",
+				"last_donation_date cannot be in the future")
+			return
+		}
+		// A recorded donation date is authoritative, so a donor can only move it
+		// forward (up to today), never to an earlier date (#2) — they can't rewind
+		// a known donation into the past to shorten the cooldown.
+		if cur.LastDonationDate.Valid && t.Before(cur.LastDonationDate.Time) {
+			writeError(w, http.StatusBadRequest, "invalid_request",
+				"last_donation_date can't be moved to an earlier date than your recorded donation")
+			return
+		}
 		params.LastDonationDate = pgtype.Date{Time: t, Valid: true}
 	}
 

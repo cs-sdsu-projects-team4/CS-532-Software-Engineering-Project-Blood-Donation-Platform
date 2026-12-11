@@ -1,17 +1,24 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import ConfirmDialog from "../components/ConfirmDialog";
+import { EmptyState, ErrorState, Loading } from "@/components/states";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import {
   bookAppointment,
+  cancelMyAppointment,
+  getMyProfile,
+  listMyAppointments,
   listMyMatches,
   listOpenRequests,
   respondToMatch,
   respondToOpenRequest,
 } from "../lib/donor-api";
 import { getBookingOptions } from "../lib/availability-api";
+import type { Appointment } from "../types/appointment";
 import type { DonorMatch, OpenRequest } from "../types/donor";
+import type { BookingOptions } from "../types/availability";
 import LocationMap from "@/components/LocationMap";
 import { DateTimePicker } from "@/components/DateTimePicker";
 import { Badge } from "@/components/ui/badge";
@@ -34,12 +41,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const MATCH_STYLES: Record<DonorMatch["status"], string> = {
-  notified: "border-amber-200 bg-amber-50 text-amber-700",
-  accepted: "border-green-200 bg-green-50 text-green-700",
-  declined: "border-red-200 bg-red-50 text-red-700",
-  expired: "border-border bg-muted text-muted-foreground",
-};
+// Mirrors backend matching.MinDonationIntervalDays. Used only to gray out the
+// Book button early; the backend remains the source of truth on eligibility.
+const DONATION_COOLDOWN_DAYS = 56;
 
 function formatDistance(meters: number | null): string {
   if (meters == null) return "—";
@@ -52,32 +56,72 @@ function minToHHMM(min: number): string {
 
 const DAY_KEYS = ["0", "1", "2", "3", "4", "5", "6"];
 
+function isPast(neededBy: string | null): boolean {
+  return neededBy != null && new Date(neededBy).getTime() < Date.now();
+}
+
+/**
+ * The single reserve step (#3): booking IS accepting. For a match the id is known
+ * up front; for an open request we materialise the match (accept) when the dialog
+ * opens, then load its booking options. The picker is capped at needed_by so a
+ * donor can't choose a time the clinic can't use (#1).
+ */
 function BookDialog({
-  matchId,
+  resolveMatchId,
   clinicLat,
   clinicLng,
+  neededBy,
   onBooked,
 }: {
-  matchId: number;
+  resolveMatchId: () => Promise<number>;
   clinicLat: number | null;
   clinicLng: number | null;
+  neededBy: string | null;
   onBooked: () => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [matchId, setMatchId] = useState<number | null>(null);
+  const [options, setOptions] = useState<BookingOptions | null>(null);
+  const [loading, setLoading] = useState(false);
   const [slotId, setSlotId] = useState<string>("");
   const [when, setWhen] = useState<Date | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => getBookingOptions(matchId), [matchId]);
-  const { data: options, loading } = useAsync(load);
+  const maxDate = useMemo(
+    () => (neededBy ? new Date(neededBy) : undefined),
+    [neededBy],
+  );
+  const slots = useMemo(() => {
+    if (options?.mode !== "slots") return [];
+    const cap = maxDate?.getTime();
+    return cap
+      ? options.slots.filter((s) => new Date(s.starts_at).getTime() <= cap)
+      : options.slots;
+  }, [options, maxDate]);
 
-  const canConfirm =
-    options?.mode === "slots" ? !!slotId : !!when;
+  async function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (next && !options && !loading) {
+      setLoading(true);
+      setError(null);
+      try {
+        const id = matchId ?? (await resolveMatchId());
+        setMatchId(id);
+        setOptions(await getBookingOptions(id));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t("common.actionFailed"));
+      } finally {
+        setLoading(false);
+      }
+    }
+  }
+
+  const canConfirm = options?.mode === "slots" ? !!slotId : !!when;
 
   async function confirm() {
-    if (!options) return;
+    if (!options || matchId == null) return;
     setBusy(true);
     setError(null);
     try {
@@ -98,7 +142,7 @@ function BookDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm">{t("donorMatches.book")}</Button>
       </DialogTrigger>
@@ -114,10 +158,10 @@ function BookDialog({
           </div>
         )}
 
-        {loading && <p className="text-muted-foreground text-sm">{t("common.loading")}</p>}
+        {loading && <Loading />}
 
-        {!loading && options?.mode === "slots" && (
-          options.slots.length > 0 ? (
+        {!loading && options?.mode === "slots" &&
+          (slots.length > 0 ? (
             <div className="space-y-2">
               <Label htmlFor="slot">{t("donorMatches.slot")}</Label>
               <Select value={slotId} onValueChange={setSlotId}>
@@ -125,7 +169,7 @@ function BookDialog({
                   <SelectValue placeholder={t("donorMatches.pickSlot")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {options.slots.map((s) => (
+                  {slots.map((s) => (
                     <SelectItem key={s.id} value={String(s.id)}>
                       {formatDateTime(s.starts_at)}
                     </SelectItem>
@@ -135,13 +179,23 @@ function BookDialog({
             </div>
           ) : (
             <p className="text-muted-foreground text-sm">{t("donorMatches.noSlots")}</p>
-          )
-        )}
+          ))}
 
         {!loading && options && options.mode !== "slots" && (
           <div className="space-y-2">
-            <Label>{t("donorMatches.slot")}</Label>
-            <DateTimePicker value={when} onChange={setWhen} />
+            <Label htmlFor="when">{t("donorMatches.slot")}</Label>
+            <DateTimePicker
+              id="when"
+              value={when}
+              onChange={setWhen}
+              minDate={new Date()}
+              maxDate={maxDate}
+            />
+            {maxDate && (
+              <p className="text-muted-foreground text-xs">
+                {t("donorMatches.neededBy")}: {formatDateTime(neededBy)}
+              </p>
+            )}
             {options.mode === "recurring" && options.hours.length > 0 && (
               <p className="text-muted-foreground text-xs">
                 {t("donorMatches.openHours")}:{" "}
@@ -165,7 +219,7 @@ function BookDialog({
           <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
             {t("common.cancel")}
           </Button>
-          <Button onClick={confirm} disabled={busy || !canConfirm}>
+          <Button onClick={confirm} disabled={busy || loading || !canConfirm}>
             {t("donorMatches.book")}
           </Button>
         </DialogFooter>
@@ -174,88 +228,108 @@ function BookDialog({
   );
 }
 
-function MatchCard({ match, onChanged }: { match: DonorMatch; onChanged: () => void }) {
+function OpportunityCard({
+  clinicName,
+  statusBadge,
+  bloodType,
+  urgency,
+  distanceM,
+  neededBy,
+  children,
+}: {
+  clinicName: string;
+  statusBadge?: React.ReactNode;
+  bloodType: string;
+  urgency: string;
+  distanceM: number | null;
+  neededBy: string | null;
+  children: React.ReactNode;
+}) {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function respond(decision: "accept" | "decline") {
-    setBusy(true);
-    setError(null);
-    try {
-      await respondToMatch(match.id, decision);
-      onChanged();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t("common.actionFailed"));
-      setBusy(false);
-    }
-  }
-
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="font-semibold">{match.clinic_name}</span>
-            <Badge variant="outline" className={MATCH_STYLES[match.status]}>
-              {t(`matchStatus.${match.status}`)}
-            </Badge>
+            <span className="font-semibold">{clinicName}</span>
+            {statusBadge}
           </div>
           <p className="text-muted-foreground mt-1 text-sm">
-            {t("donorMatches.needs", {
-              type: match.blood_type,
-              urgency: t(`urgency.${match.urgency}`),
-            })}{" "}
-            · {formatDistance(match.distance_m)} · {t("donorMatches.neededBy")}:{" "}
-            {formatDateTime(match.needed_by)}
+            {t("donorMatches.needs", { type: bloodType, urgency: t(`urgency.${urgency}`) })}{" "}
+            · {formatDistance(distanceM)} · {t("donorMatches.neededBy")}:{" "}
+            {formatDateTime(neededBy)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {match.status === "notified" && (
-            <>
-              <Button size="sm" disabled={busy} onClick={() => respond("accept")}>
-                {t("donorMatches.accept")}
-              </Button>
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => respond("decline")}>
-                {t("donorMatches.decline")}
-              </Button>
-            </>
-          )}
-          {match.status === "accepted" && (
-            <BookDialog
-              matchId={match.id}
-              clinicLat={match.clinic_latitude}
-              clinicLng={match.clinic_longitude}
-              onBooked={onChanged}
-            />
-          )}
-          {error && (
-            <span role="alert" className="text-destructive text-xs">
-              {error}
-            </span>
-          )}
-        </div>
+        <div className="flex items-center gap-2">{children}</div>
       </CardContent>
     </Card>
   );
 }
 
-function OpenRequestCard({
-  request,
+// A match the donor has already booked: no Book button, just "Booked" + Cancel (#1).
+function BookedCard({
+  match,
+  appointment,
   onChanged,
 }: {
-  request: OpenRequest;
+  match: DonorMatch;
+  appointment: Appointment;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <OpportunityCard
+      clinicName={match.clinic_name}
+      statusBadge={
+        <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
+          {t("donorMatches.booked")}
+        </Badge>
+      }
+      bloodType={match.blood_type}
+      urgency={match.urgency}
+      distanceM={match.distance_m}
+      neededBy={match.needed_by}
+    >
+      <span className="text-muted-foreground text-sm">
+        {formatDateTime(appointment.scheduled_at)}
+      </span>
+      <ConfirmDialog
+        trigger={
+          <Button size="sm" variant="outline">
+            {t("donorMatches.cancelBooking")}
+          </Button>
+        }
+        title={t("donorMatches.cancelTitle")}
+        description={t("donorMatches.cancelBody")}
+        confirmLabel={t("donorMatches.cancelBooking")}
+        destructive
+        onConfirm={async () => {
+          await cancelMyAppointment(appointment.id);
+          onChanged();
+        }}
+      />
+    </OpportunityCard>
+  );
+}
+
+function MatchCard({
+  match,
+  canBook,
+  onChanged,
+}: {
+  match: DonorMatch;
+  canBook: boolean;
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function respond(decision: "accept" | "decline") {
+  async function decline() {
     setBusy(true);
     setError(null);
     try {
-      await respondToOpenRequest(request.request_id, decision);
+      await respondToMatch(match.id, "decline");
       onChanged();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("common.actionFailed"));
@@ -264,64 +338,179 @@ function OpenRequestCard({
   }
 
   return (
-    <Card>
-      <CardContent className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="font-semibold">{request.clinic_name}</span>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {t("donorMatches.needs", {
-              type: request.blood_type,
-              urgency: t(`urgency.${request.urgency}`),
-            })}{" "}
-            · {formatDistance(request.distance_m)} · {t("donorMatches.neededBy")}:{" "}
-            {formatDateTime(request.needed_by)}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button size="sm" disabled={busy} onClick={() => respond("accept")}>
-            {t("donorMatches.accept")}
-          </Button>
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => respond("decline")}>
-            {t("donorMatches.decline")}
-          </Button>
-          {error && (
-            <span role="alert" className="text-destructive text-xs">
-              {error}
-            </span>
-          )}
-        </div>
-      </CardContent>
-    </Card>
+    <OpportunityCard
+      clinicName={match.clinic_name}
+      statusBadge={
+        match.status === "accepted" ? (
+          <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
+            {t("matchStatus.accepted")}
+          </Badge>
+        ) : undefined
+      }
+      bloodType={match.blood_type}
+      urgency={match.urgency}
+      distanceM={match.distance_m}
+      neededBy={match.needed_by}
+    >
+      {canBook ? (
+        <BookDialog
+          resolveMatchId={() => Promise.resolve(match.id)}
+          clinicLat={match.clinic_latitude}
+          clinicLng={match.clinic_longitude}
+          neededBy={match.needed_by}
+          onBooked={onChanged}
+        />
+      ) : (
+        <Button size="sm" disabled>
+          {t("donorMatches.book")}
+        </Button>
+      )}
+      {match.status === "notified" && (
+        <Button size="sm" variant="outline" disabled={busy} onClick={decline}>
+          {t("donorMatches.decline")}
+        </Button>
+      )}
+      {error && (
+        <span role="alert" className="text-destructive text-xs">
+          {error}
+        </span>
+      )}
+    </OpportunityCard>
+  );
+}
+
+function OpenRequestCard({
+  request,
+  canBook,
+  onChanged,
+}: {
+  request: OpenRequest;
+  canBook: boolean;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function decline() {
+    setBusy(true);
+    setError(null);
+    try {
+      await respondToOpenRequest(request.request_id, "decline");
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("common.actionFailed"));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <OpportunityCard
+      clinicName={request.clinic_name}
+      bloodType={request.blood_type}
+      urgency={request.urgency}
+      distanceM={request.distance_m}
+      neededBy={request.needed_by}
+    >
+      {canBook ? (
+        <BookDialog
+          resolveMatchId={async () =>
+            (await respondToOpenRequest(request.request_id, "accept")).match_id
+          }
+          clinicLat={null}
+          clinicLng={null}
+          neededBy={request.needed_by}
+          onBooked={onChanged}
+        />
+      ) : (
+        <Button size="sm" disabled>
+          {t("donorMatches.book")}
+        </Button>
+      )}
+      <Button size="sm" variant="outline" disabled={busy} onClick={decline}>
+        {t("donorMatches.decline")}
+      </Button>
+      {error && (
+        <span role="alert" className="text-destructive text-xs">
+          {error}
+        </span>
+      )}
+    </OpportunityCard>
   );
 }
 
 export default function DonorMatchesPage() {
+  const { t } = useTranslation();
   const loadMatches = useCallback(() => listMyMatches(), []);
   const matches = useAsync(loadMatches);
   const loadOpen = useCallback(() => listOpenRequests(), []);
   const open = useAsync(loadOpen);
-  const { t } = useTranslation();
+  const loadAppts = useCallback(() => listMyAppointments(), []);
+  const appts = useAsync(loadAppts);
+  const loadProfile = useCallback(() => getMyProfile(), []);
+  const profile = useAsync(loadProfile);
 
-  // A response to an open request becomes a match, so refresh both lists.
   const reloadAll = useCallback(() => {
     matches.reload();
     open.reload();
-  }, [matches, open]);
+    appts.reload();
+    profile.reload();
+  }, [matches, open, appts, profile]);
 
-  // One unified list: requests you can act on. Matched requests awaiting your
-  // response or booking, plus open requests you're eligible for. Declined and
-  // expired matches are hidden.
-  const actionableMatches =
+  // request_id -> the donor's live (scheduled) appointment for it.
+  const scheduledByRequest = useMemo(() => {
+    const m = new Map<number, Appointment>();
+    for (const a of appts.data ?? []) {
+      if (a.status === "scheduled") m.set(a.request_id, a);
+    }
+    return m;
+  }, [appts.data]);
+
+  // The donor can only hold one booking, and can't donate again until the
+  // cooldown passes — both gray out further Book buttons (#1).
+  const inCooldown = useMemo(() => {
+    const last = profile.data?.last_donation_date;
+    if (!last) return false;
+    const end = new Date(last);
+    end.setDate(end.getDate() + DONATION_COOLDOWN_DAYS);
+    return end.getTime() > Date.now();
+  }, [profile.data]);
+  const hasBooking = scheduledByRequest.size > 0;
+  const canBook = !hasBooking && !inCooldown;
+
+  // Hide matches whose needed-by has passed unless they're already booked (#3).
+  const visibleMatches =
     matches.data?.filter(
-      (m) => m.status === "notified" || m.status === "accepted",
+      (m) =>
+        (m.status === "notified" || m.status === "accepted") &&
+        (scheduledByRequest.has(m.request_id) || !isPast(m.needed_by)),
     ) ?? [];
-  const openRequests = open.data ?? [];
-  const loading = matches.loading || open.loading;
-  const errorMsg = matches.error ?? open.error;
+  const bookedMatches = visibleMatches.filter((m) =>
+    scheduledByRequest.has(m.request_id),
+  );
+  const openMatches = visibleMatches.filter(
+    (m) => !scheduledByRequest.has(m.request_id),
+  );
+  const openRequests =
+    open.data?.filter(
+      (r) => !scheduledByRequest.has(r.request_id) && !isPast(r.needed_by),
+    ) ?? [];
+
+  const loading =
+    matches.loading || open.loading || appts.loading || profile.loading;
+  const errorMsg = matches.error ?? open.error ?? appts.error ?? profile.error;
   const isEmpty =
-    !loading && !errorMsg &&
-    actionableMatches.length === 0 &&
+    !loading &&
+    !errorMsg &&
+    bookedMatches.length === 0 &&
+    openMatches.length === 0 &&
     openRequests.length === 0;
+
+  const notEligibleNote = hasBooking
+    ? t("donorMatches.notEligibleBooking")
+    : inCooldown
+      ? t("donorMatches.notEligibleCooldown")
+      : null;
 
   return (
     <section>
@@ -332,30 +521,38 @@ export default function DonorMatchesPage() {
         {t("donorMatches.subtitle")}
       </p>
 
-      {loading && (
-        <p className="text-muted-foreground mt-6" role="status">
-          {t("common.loading")}
-        </p>
-      )}
-      {errorMsg && !loading && (
-        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
-          {errorMsg}{" "}
-          <button type="button" onClick={reloadAll} className="font-medium underline hover:no-underline">
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
-      {isEmpty && (
-        <p className="text-muted-foreground mt-6">{t("donorMatches.empty")}</p>
-      )}
+      {loading && <Loading />}
+      {errorMsg && !loading && <ErrorState message={errorMsg} onRetry={reloadAll} />}
+      {isEmpty && <EmptyState message={t("donorMatches.empty")} />}
 
-      {!loading && !errorMsg && (actionableMatches.length > 0 || openRequests.length > 0) && (
+      {!loading && !errorMsg && !isEmpty && (
         <div className="mt-6 space-y-3">
-          {actionableMatches.map((m) => (
-            <MatchCard key={`m-${m.id}`} match={m} onChanged={reloadAll} />
+          {bookedMatches.map((m) => (
+            <BookedCard
+              key={`b-${m.id}`}
+              match={m}
+              appointment={scheduledByRequest.get(m.request_id)!}
+              onChanged={reloadAll}
+            />
+          ))}
+
+          {/* When a booking blocks new ones, explain why the buttons are greyed. */}
+          {!canBook && (openMatches.length > 0 || openRequests.length > 0) && notEligibleNote && (
+            <p className="text-muted-foreground text-sm" role="note">
+              {notEligibleNote}
+            </p>
+          )}
+
+          {openMatches.map((m) => (
+            <MatchCard key={`m-${m.id}`} match={m} canBook={canBook} onChanged={reloadAll} />
           ))}
           {openRequests.map((req) => (
-            <OpenRequestCard key={`o-${req.request_id}`} request={req} onChanged={reloadAll} />
+            <OpenRequestCard
+              key={`o-${req.request_id}`}
+              request={req}
+              canBook={canBook}
+              onChanged={reloadAll}
+            />
           ))}
         </div>
       )}

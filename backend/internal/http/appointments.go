@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"time"
@@ -46,8 +47,11 @@ func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "match not found")
 		return
 	}
-	if match.Status != store.MatchStatusAccepted {
-		writeError(w, http.StatusConflict, "invalid_state", "accept the match before booking an appointment")
+	// Booking is the accept step (#3): a donor can book straight from a 'notified'
+	// match and we mark it accepted below, in the same transaction. Only a
+	// declined or expired match can't be booked.
+	if match.Status != store.MatchStatusNotified && match.Status != store.MatchStatusAccepted {
+		writeError(w, http.StatusConflict, "invalid_state", "this match can no longer be booked")
 		return
 	}
 
@@ -134,16 +138,42 @@ func (h *apiHandler) bookAppointment(w http.ResponseWriter, r *http.Request) {
 		scheduledAt = at
 	}
 
-	appt, err := h.queries.CreateAppointment(r.Context(), store.CreateAppointmentParams{
-		RequestID:   match.RequestID,
-		DonorUserID: id.UserID,
-		ClinicID:    req.ClinicID,
-		ScheduledAt: scheduledAt,
-		SlotID:      slotID,
+	// The appointment can't be scheduled after the clinic needs the blood (#1) —
+	// a donation past needed_by is useless to the request.
+	if req.NeededBy.Valid && scheduledAt.Valid && scheduledAt.Time.After(req.NeededBy.Time) {
+		writeError(w, http.StatusBadRequest, "invalid_request",
+			"that time is after the request's needed-by time")
+		return
+	}
+
+	// Create the appointment and accept the match atomically, so booking is the
+	// single accept-and-reserve step (#3).
+	var appt store.Appointment
+	err = h.inTx(r.Context(), func(q store.Querier) error {
+		created, e := q.CreateAppointment(r.Context(), store.CreateAppointmentParams{
+			RequestID:   match.RequestID,
+			DonorUserID: id.UserID,
+			ClinicID:    req.ClinicID,
+			ScheduledAt: scheduledAt,
+			SlotID:      slotID,
+		})
+		if e != nil {
+			return e
+		}
+		appt = created
+		_, e = q.MarkMatchAccepted(r.Context(), store.MarkMatchAcceptedParams{
+			ID:          matchID,
+			DonorUserID: id.UserID,
+		})
+		return e
 	})
 	if err != nil {
 		if isUniqueViolation(err) {
 			writeError(w, http.StatusConflict, "slot_taken", "that time was just booked by someone else")
+			return
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			writeError(w, http.StatusConflict, "invalid_state", "this match can no longer be booked")
 			return
 		}
 		h.serverError(w, "create appointment", err)
@@ -228,10 +258,11 @@ func (h *apiHandler) cancelMyAppointment(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusNotFound, "not_found", "appointment not found")
 		return
 	}
-	updated, err := h.queries.SetAppointmentStatus(r.Context(), store.SetAppointmentStatusParams{
-		Status: store.AppointmentStatusCancelled,
-		ID:     apptID,
-	})
+	if appt.Status != store.AppointmentStatusScheduled {
+		writeError(w, http.StatusConflict, "invalid_state", "only a scheduled appointment can be cancelled")
+		return
+	}
+	updated, err := h.cancelAppointment(r.Context(), appt)
 	if err != nil {
 		h.serverError(w, "cancel appointment", err)
 		return
@@ -302,16 +333,99 @@ func (h *apiHandler) updateClinicAppointment(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	updated, err := h.queries.SetAppointmentStatus(r.Context(), store.SetAppointmentStatusParams{
-		Status: store.AppointmentStatus(body.Status),
-		ID:     apptID,
-	})
+	var updated store.Appointment
+	switch body.Status {
+	case string(store.AppointmentStatusCancelled):
+		// Cancelling frees the slot and returns the donor's match to 'notified' so
+		// the roster stays accurate (#2) — shared with the donor-side cancel path.
+		updated, err = h.cancelAppointment(r.Context(), appt)
+	case string(store.AppointmentStatusCompleted):
+		// Completing the appointment IS recording the donation (#2): in one tx we
+		// mark it completed, stamp the donor's last_donation_date (which starts the
+		// 56-day cooldown enforced by matching), and fulfil the linked request if it
+		// is still open. This keeps the appointment "Completed" and request
+		// "Fulfilled" states in lockstep instead of two disconnected buttons.
+		updated, err = h.completeAppointment(r.Context(), appt)
+	default:
+		updated, err = h.queries.SetAppointmentStatus(r.Context(), store.SetAppointmentStatusParams{
+			Status: store.AppointmentStatus(body.Status),
+			ID:     apptID,
+		})
+	}
 	if err != nil {
 		h.serverError(w, "update appointment", err)
 		return
 	}
 	h.logActivity(r.Context(), id.UserID, "appointment."+body.Status, "appointment", updated.ID, nil)
 	writeJSON(w, http.StatusOK, toAppointmentResponse(updated))
+}
+
+// cancelAppointment marks an appointment cancelled and, in the same transaction,
+// returns the donor's match to 'notified'. Cancelling frees the slot (it leaves
+// the status='scheduled' partial unique index) so the time can be rebooked, and
+// resetting the match keeps the clinic's roster from showing a donor who backed
+// out as still committed (#2).
+func (h *apiHandler) cancelAppointment(ctx context.Context, appt store.Appointment) (store.Appointment, error) {
+	var updated store.Appointment
+	err := h.inTx(ctx, func(q store.Querier) error {
+		u, e := q.SetAppointmentStatus(ctx, store.SetAppointmentStatusParams{
+			Status: store.AppointmentStatusCancelled,
+			ID:     appt.ID,
+		})
+		if e != nil {
+			return e
+		}
+		updated = u
+		return q.ResetMatchForRebooking(ctx, store.ResetMatchForRebookingParams{
+			RequestID:   appt.RequestID,
+			DonorUserID: appt.DonorUserID,
+		})
+	})
+	return updated, err
+}
+
+// completeAppointment marks an appointment completed and, in the same
+// transaction, records the donation on the donor's profile and fulfils the
+// linked request if it is still approved (#2). The donation date drives the
+// 56-day cooldown (MinDonationIntervalDays) enforced by the matching pipeline.
+func (h *apiHandler) completeAppointment(ctx context.Context, appt store.Appointment) (store.Appointment, error) {
+	var updated store.Appointment
+	err := h.inTx(ctx, func(q store.Querier) error {
+		u, e := q.SetAppointmentStatus(ctx, store.SetAppointmentStatusParams{
+			Status: store.AppointmentStatusCompleted,
+			ID:     appt.ID,
+		})
+		if e != nil {
+			return e
+		}
+		updated = u
+
+		// Record the donation as of now — the moment staff confirm it completed —
+		// which is the true donation time, not the originally scheduled slot (#2).
+		if e = q.SetDonorLastDonation(ctx, store.SetDonorLastDonationParams{
+			UserID:           appt.DonorUserID,
+			LastDonationDate: pgtype.Date{Time: time.Now(), Valid: true},
+		}); e != nil {
+			return e
+		}
+
+		// Fulfil the request the donation satisfied, but only from 'approved' so we
+		// never override a cancelled/already-fulfilled request.
+		req, e := q.GetBloodRequest(ctx, appt.RequestID)
+		if e != nil {
+			return e
+		}
+		if req.Status == store.RequestStatusApproved {
+			if _, e = q.SetBloodRequestStatus(ctx, store.SetBloodRequestStatusParams{
+				Status: store.RequestStatusFulfilled,
+				ID:     appt.RequestID,
+			}); e != nil {
+				return e
+			}
+		}
+		return nil
+	})
+	return updated, err
 }
 
 // --- response shapes & helpers ---

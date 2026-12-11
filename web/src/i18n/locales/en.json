@@ -12,7 +12,14 @@
     "actionFailed": "Action failed",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "skipToContent": "Skip to main content"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {{page}}"
   },
   "datepicker": {
     "pickDate": "Pick a date",
@@ -157,7 +164,7 @@
   },
   "donorMatches": {
     "title": "Requests for you",
-    "subtitle": "Clinics near you that need your blood type. Accept to book a time.",
+    "subtitle": "Clinics near you that need your blood type. Pick a time to book — that reserves your spot.",
     "empty": "No requests right now. We'll notify you when a nearby clinic needs your blood type.",
     "needs": "Needs {{type}} ({{urgency}})",
     "neededBy": "Needed by",
@@ -171,7 +178,13 @@
     "openTitle": "Open requests near you",
     "openSubtitle": "Approved requests you're eligible for. Accept to book a time.",
     "openEmpty": "No open requests match your blood type and location right now.",
-    "openHours": "Open hours"
+    "openHours": "Open hours",
+    "booked": "Booked",
+    "cancelBooking": "Cancel booking",
+    "cancelTitle": "Cancel this appointment?",
+    "cancelBody": "The time will be freed and the request will look for another donor.",
+    "notEligibleBooking": "You already have a booked appointment — cancel it before booking another.",
+    "notEligibleCooldown": "You've donated recently. You can book again once the waiting period has passed."
   },
   "availability": {
     "title": "Booking availability",
@@ -226,6 +239,7 @@
     "cancel": "Cancel",
     "cancelTitle": "Cancel this appointment?",
     "cancelBody": "The slot will be freed for other donors.",
+    "viewDetail": "View appointment on {{time}}",
     "col": {
       "scheduled": "Scheduled",
       "status": "Status",
@@ -271,7 +285,7 @@
   "requestStatus": {
     "pending_approval": "Pending approval",
     "approved": "Approved",
-    "fulfilled": "Fulfilled",
+    "fulfilled": "Completed",
     "cancelled": "Cancelled",
     "expired": "Expired"
   },
@@ -323,17 +337,17 @@
     "createdBy": "{{date}} (by #{{id}})",
     "lastUpdated": "Last updated",
     "approveMatch": "Approve & match",
-    "markFulfilled": "Mark fulfilled",
+    "markFulfilled": "Mark completed",
     "cancelRequest": "Cancel request",
     "approveTitle": "Approve and notify donors?",
     "approveBody": "This publishes the request and notifies matched donors. It cannot be unpublished.",
-    "fulfillTitle": "Mark this request fulfilled?",
-    "fulfillBody": "The request will be closed as fulfilled.",
+    "fulfillTitle": "Mark this request completed?",
+    "fulfillBody": "The request will be closed as completed.",
     "cancelTitle": "Cancel this request?",
     "cancelBody": "The request will be cancelled and no longer matched to donors.",
     "approvedResult_one": "Approved — {{count}} donor matched.",
     "approvedResult_other": "Approved — {{count}} donors matched.",
-    "fulfilledMsg": "Request marked fulfilled.",
+    "fulfilledMsg": "Request marked completed.",
     "cancelledMsg": "Request cancelled.",
     "actionFailed": "Action failed"
   },
@@ -455,7 +469,7 @@
   },
   "activity": {
     "title": "Activity log",
-    "subtitle": "The {{count}} most recent actions across the platform, newest first.",
+    "subtitle": "Actions across the platform, newest first.",
     "empty": "No activity recorded yet.",
     "system": "System",
     "user": "User #{{id}}",

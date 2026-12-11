@@ -265,6 +265,32 @@ func TestProfileUpdate(t *testing.T) {
 		}
 		resp.Body.Close()
 	})
+
+	t.Run("future last_donation_date rejected", func(t *testing.T) {
+		// A donation can't be dated to a day that hasn't arrived yet (#2).
+		future := time.Now().AddDate(0, 0, 3).Format("2006-01-02")
+		resp := e.do(t, http.MethodPatch, "/api/v1/donor/profile", tok,
+			updateProfileRequest{LastDonationDate: &future})
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("got %d, want 400", resp.StatusCode)
+		}
+		resp.Body.Close()
+	})
+
+	t.Run("cannot move last_donation to an earlier date", func(t *testing.T) {
+		recorded := time.Now().AddDate(0, 0, -10)
+		p := e.fake.profiles[1]
+		p.LastDonationDate = pgtype.Date{Time: recorded, Valid: true}
+		e.fake.profiles[1] = p
+
+		earlier := recorded.AddDate(0, 0, -20).Format("2006-01-02")
+		resp := e.do(t, http.MethodPatch, "/api/v1/donor/profile", tok,
+			updateProfileRequest{LastDonationDate: &earlier})
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("got %d, want 400", resp.StatusCode)
+		}
+		resp.Body.Close()
+	})
 }
 
 func TestScreeningFlow(t *testing.T) {

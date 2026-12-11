@@ -226,6 +226,8 @@ WHERE r.status = 'approved' AND r.location IS NOT NULL
     AND dp.is_available AND dp.is_age_eligible AND dp.location IS NOT NULL
     AND ST_DWithin(dp.location, r.location, r.radius_m)
     AND (s.has_flags IS NULL OR s.has_flags = FALSE)
+    -- Hide requests whose needed-by has already passed (#3).
+    AND (r.needed_by IS NULL OR r.needed_by >= now())
     AND NOT EXISTS (
         SELECT 1 FROM donor_matches dm
         WHERE dm.request_id = r.id AND dm.donor_user_id = $1
@@ -276,6 +278,39 @@ func (q *Queries) ListOpenRequestsForDonor(ctx context.Context, donorUserID int6
 		return nil, err
 	}
 	return items, nil
+}
+
+const markMatchAccepted = `-- name: MarkMatchAccepted :one
+UPDATE donor_matches
+SET status = 'accepted', responded_at = now()
+WHERE id = $1 AND donor_user_id = $2
+    AND status IN ('notified', 'accepted')
+RETURNING id, request_id, donor_user_id, distance_m, status, notified_at, responded_at, created_at
+`
+
+type MarkMatchAcceptedParams struct {
+	ID          int64 `json:"id"`
+	DonorUserID int64 `json:"donor_user_id"`
+}
+
+// Accept a match as part of booking, so a donor books in one step instead of
+// accepting then booking separately (#3). Idempotent: accepts from 'notified' or
+// an already-'accepted' match, so re-booking after a cancel still works. Only the
+// owning donor can do this.
+func (q *Queries) MarkMatchAccepted(ctx context.Context, arg MarkMatchAcceptedParams) (DonorMatch, error) {
+	row := q.db.QueryRow(ctx, markMatchAccepted, arg.ID, arg.DonorUserID)
+	var i DonorMatch
+	err := row.Scan(
+		&i.ID,
+		&i.RequestID,
+		&i.DonorUserID,
+		&i.DistanceM,
+		&i.Status,
+		&i.NotifiedAt,
+		&i.RespondedAt,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const matchRequestDonors = `-- name: MatchRequestDonors :many
@@ -358,6 +393,26 @@ func (q *Queries) MatchRequestDonors(ctx context.Context, arg MatchRequestDonors
 		return nil, err
 	}
 	return items, nil
+}
+
+const resetMatchForRebooking = `-- name: ResetMatchForRebooking :exec
+UPDATE donor_matches
+SET status = 'notified', responded_at = NULL
+WHERE request_id = $1 AND donor_user_id = $2
+    AND status = 'accepted'
+`
+
+type ResetMatchForRebookingParams struct {
+	RequestID   int64 `json:"request_id"`
+	DonorUserID int64 `json:"donor_user_id"`
+}
+
+// When an appointment is cancelled, return the donor's match to 'notified' so the
+// clinic no longer counts them as committed and the donor can book again (#2). A
+// no-op when no match exists (e.g. a booking made from an open request).
+func (q *Queries) ResetMatchForRebooking(ctx context.Context, arg ResetMatchForRebookingParams) error {
+	_, err := q.db.Exec(ctx, resetMatchForRebooking, arg.RequestID, arg.DonorUserID)
+	return err
 }
 
 const respondToMatch = `-- name: RespondToMatch :one

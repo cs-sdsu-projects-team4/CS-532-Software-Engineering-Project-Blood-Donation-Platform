@@ -54,6 +54,15 @@ RETURNING
 UPDATE donor_profiles SET blood_type = @blood_type, updated_at = now()
 WHERE user_id = @user_id;
 
+-- name: SetDonorLastDonation :exec
+-- Records a donation date on the donor's profile. Called when a clinic marks an
+-- appointment completed (#2), so the donation-interval cooldown (56 days) is
+-- enforced by matching from an authoritative, clinic-confirmed date rather than
+-- a self-reported one.
+UPDATE donor_profiles
+SET last_donation_date = @last_donation_date, updated_at = now()
+WHERE user_id = @user_id;
+
 -- name: SetDonorLocation :exec
 -- Donors never pick a location on a map; the web client captures the browser's
 -- geolocation and writes it here (silently, on login). The coordinates are

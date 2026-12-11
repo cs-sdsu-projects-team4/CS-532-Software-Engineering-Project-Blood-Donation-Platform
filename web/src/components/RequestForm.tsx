@@ -165,7 +165,12 @@ export default function RequestForm({
               {t("newRequest.optional")}
             </span>
           </Label>
-          <DateTimePicker id="neededBy" value={neededBy} onChange={setNeededBy} />
+          <DateTimePicker
+            id="neededBy"
+            value={neededBy}
+            onChange={setNeededBy}
+            minDate={new Date()}
+          />
         </div>
 
         <div className="space-y-2">

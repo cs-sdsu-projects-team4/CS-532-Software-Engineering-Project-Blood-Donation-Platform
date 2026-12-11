@@ -136,6 +136,12 @@ export default function RootLayout() {
 
   return (
     <div className="bg-muted/30 flex min-h-screen">
+      <a
+        href="#main"
+        className="bg-background text-foreground focus:ring-ring sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:px-4 focus:py-2 focus:text-sm focus:shadow-md focus:outline-none focus:ring-2"
+      >
+        {t("common.skipToContent")}
+      </a>
       {/* Sidebar (md and up) */}
       <aside className="bg-sidebar hidden w-64 shrink-0 flex-col border-r md:flex">
         <div className="flex h-14 items-center gap-2 border-b px-5">
@@ -243,7 +249,7 @@ export default function RootLayout() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
           {locationDenied && (
             <div
               role="status"

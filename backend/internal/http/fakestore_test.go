@@ -105,6 +105,16 @@ func (f *fakeStore) GetDonorProfile(_ context.Context, userID int64) (store.GetD
 	return p, nil
 }
 
+func (f *fakeStore) SetDonorLastDonation(_ context.Context, arg store.SetDonorLastDonationParams) error {
+	p, ok := f.profiles[arg.UserID]
+	if !ok {
+		return pgx.ErrNoRows
+	}
+	p.LastDonationDate = arg.LastDonationDate
+	f.profiles[arg.UserID] = p
+	return nil
+}
+
 func (f *fakeStore) UpdateDonorProfile(_ context.Context, arg store.UpdateDonorProfileParams) (store.UpdateDonorProfileRow, error) {
 	p, ok := f.profiles[arg.UserID]
 	if !ok {
@@ -238,6 +248,31 @@ func (f *fakeStore) RespondToMatch(_ context.Context, arg store.RespondToMatchPa
 	m.RespondedAt = pgtype.Timestamptz{Time: time.Now(), Valid: true}
 	f.matches[arg.ID] = m
 	return m, nil
+}
+
+func (f *fakeStore) MarkMatchAccepted(_ context.Context, arg store.MarkMatchAcceptedParams) (store.DonorMatch, error) {
+	m, ok := f.matches[arg.ID]
+	// Mirror the SQL guards: owning donor, from 'notified' or already 'accepted'.
+	if !ok || m.DonorUserID != arg.DonorUserID ||
+		(m.Status != store.MatchStatusNotified && m.Status != store.MatchStatusAccepted) {
+		return store.DonorMatch{}, pgx.ErrNoRows
+	}
+	m.Status = store.MatchStatusAccepted
+	m.RespondedAt = pgtype.Timestamptz{Time: time.Now(), Valid: true}
+	f.matches[arg.ID] = m
+	return m, nil
+}
+
+func (f *fakeStore) ResetMatchForRebooking(_ context.Context, arg store.ResetMatchForRebookingParams) error {
+	for id, m := range f.matches {
+		if m.RequestID == arg.RequestID && m.DonorUserID == arg.DonorUserID &&
+			m.Status == store.MatchStatusAccepted {
+			m.Status = store.MatchStatusNotified
+			m.RespondedAt = pgtype.Timestamptz{}
+			f.matches[id] = m
+		}
+	}
+	return nil
 }
 
 func (f *fakeStore) ListMatchesForDonor(_ context.Context, arg store.ListMatchesForDonorParams) ([]store.ListMatchesForDonorRow, error) {

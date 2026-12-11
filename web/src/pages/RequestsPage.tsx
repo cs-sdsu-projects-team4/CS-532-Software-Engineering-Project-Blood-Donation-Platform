@@ -1,10 +1,11 @@
-import { useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import StatusBadge from "../components/StatusBadge";
-import { useAsync } from "../hooks/useAsync";
+import { EmptyState, ErrorState, Loading } from "@/components/states";
+import { Pagination } from "@/components/Pagination";
+import { usePagedList } from "../hooks/usePagedList";
 import { formatDateTime } from "../lib/format";
 import { listRequests } from "../lib/requests-api";
 import { Button } from "@/components/ui/button";
@@ -19,8 +20,8 @@ import {
 } from "@/components/ui/table";
 
 export default function RequestsPage() {
-  const load = useCallback(() => listRequests(), []);
-  const { data, error, loading, reload } = useAsync(load);
+  const { data, error, loading, reload, page, hasPrev, hasNext, next, prev } =
+    usePagedList(listRequests);
   const { t } = useTranslation();
 
   return (
@@ -37,27 +38,12 @@ export default function RequestsPage() {
         </Button>
       </div>
 
-      {loading && (
-        <p className="text-muted-foreground mt-6" role="status">
-          {t("common.loading")}
-        </p>
-      )}
+      {loading && <Loading />}
 
-      {error && !loading && (
-        <div className="bg-destructive/10 text-destructive mt-6 rounded-md px-4 py-3 text-sm">
-          {error}{" "}
-          <button
-            type="button"
-            onClick={reload}
-            className="font-medium underline hover:no-underline"
-          >
-            {t("common.retry")}
-          </button>
-        </div>
-      )}
+      {error && !loading && <ErrorState message={error} onRetry={reload} />}
 
       {!loading && !error && data && data.length === 0 && (
-        <p className="text-muted-foreground mt-6">{t("requests.empty")}</p>
+        <EmptyState message={t("requests.empty")} />
       )}
 
       {!loading && !error && data && data.length > 0 && (
@@ -98,6 +84,16 @@ export default function RequestsPage() {
             </TableBody>
           </Table>
         </Card>
+      )}
+
+      {!loading && !error && (
+        <Pagination
+          page={page}
+          hasPrev={hasPrev}
+          hasNext={hasNext}
+          onPrev={prev}
+          onNext={next}
+        />
       )}
     </section>
   );
