@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Blood Donation Coordination API
-  version: 0.7.0
+  version: 0.8.0
   description: >
     REST contract for the Blood Donation Coordination App. Covers the
     account/access foundation (donor registration, JWT auth, profiles, screening —
@@ -650,6 +650,68 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/ActivityLog" }
         "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/donor/donations:
+    get:
+      tags: [records]
+      summary: The donor's own donation history (completed appointments)
+      parameters:
+        - { $ref: "#/components/parameters/LimitParam" }
+        - { $ref: "#/components/parameters/OffsetParam" }
+      responses:
+        "200": { description: Donations, newest first }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/donor/donations/{id}:
+    get:
+      tags: [records]
+      summary: One of the donor's donations with clinic context + clinic comment
+      parameters: [{ $ref: "#/components/parameters/IdParam" }]
+      responses:
+        "200": { description: Donation detail }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/donations:
+    get:
+      tags: [records]
+      summary: Donations the caller's clinic received (clinic staff)
+      parameters:
+        - { $ref: "#/components/parameters/LimitParam" }
+        - { $ref: "#/components/parameters/OffsetParam" }
+      responses:
+        "200": { description: Donations, newest first }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/v1/donations/{id}:
+    get:
+      tags: [records]
+      summary: One donation with donor data, blood type, times, and screening survey
+      description: >
+        The donor's location is deliberately never included. Screening is the
+        donor's latest questionnaire as prompt+answer pairs, or null.
+      parameters: [{ $ref: "#/components/parameters/IdParam" }]
+      responses:
+        "200": { description: Donation detail }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/donations/donor/{userId}:
+    get:
+      tags: [records]
+      summary: Every completed donation a donor has made (clinic staff, unified history)
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { $ref: "#/components/parameters/LimitParam" }
+        - { $ref: "#/components/parameters/OffsetParam" }
+      responses:
+        "200": { description: Donations, newest first }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 

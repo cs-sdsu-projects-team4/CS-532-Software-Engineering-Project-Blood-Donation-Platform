@@ -108,6 +108,10 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 				r.Get("/donor/appointments/{id}", api.getMyAppointment)
 				r.Patch("/donor/appointments/{id}", api.cancelMyAppointment)
 
+				// Donation records: the donor's completed-donation history.
+				r.Get("/donor/donations", api.listMyDonations)
+				r.Get("/donor/donations/{id}", api.getMyDonation)
+
 				// Browse & respond to open approved requests (#10).
 				r.Get("/donor/open-requests", api.listOpenRequests)
 				r.Post("/donor/open-requests/{id}/respond", api.respondOpenRequest)
@@ -133,6 +137,11 @@ func mountV1(r chi.Router, api *apiHandler, tokens *auth.TokenManager) {
 				// Clinic-side appointment views and outcomes (FR-11).
 				r.Get("/appointments", api.listClinicAppointments)
 				r.Patch("/appointments/{id}", api.updateClinicAppointment)
+
+				// Donation records the clinic received + a donor's full history.
+				r.Get("/donations", api.listClinicDonations)
+				r.Get("/donations/{id}", api.getClinicDonation)
+				r.Get("/donations/donor/{userId}", api.listDonorDonationHistory)
 
 				// Booking availability: mode + recurring hours (#3).
 				r.Get("/clinic/availability", api.getClinicAvailability)

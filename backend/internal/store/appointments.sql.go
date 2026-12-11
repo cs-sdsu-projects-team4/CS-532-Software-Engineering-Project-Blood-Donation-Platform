@@ -15,7 +15,7 @@ const createAppointment = `-- name: CreateAppointment :one
 
 INSERT INTO appointments (request_id, donor_user_id, clinic_id, scheduled_at, slot_id)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
+RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id, completed_at
 `
 
 type CreateAppointmentParams struct {
@@ -49,6 +49,7 @@ func (q *Queries) CreateAppointment(ctx context.Context, arg CreateAppointmentPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SlotID,
+		&i.CompletedAt,
 	)
 	return i, err
 }
@@ -70,7 +71,7 @@ func (q *Queries) DonorHasScheduledAppointment(ctx context.Context, donorUserID 
 }
 
 const getAppointment = `-- name: GetAppointment :one
-SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
+SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id, completed_at
 FROM appointments
 WHERE id = $1
 `
@@ -88,17 +89,20 @@ func (q *Queries) GetAppointment(ctx context.Context, id int64) (Appointment, er
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SlotID,
+		&i.CompletedAt,
 	)
 	return i, err
 }
 
 const getDonorAppointmentDetail = `-- name: GetDonorAppointmentDetail :one
 SELECT a.id, a.request_id, a.donor_user_id, a.clinic_id, a.scheduled_at,
-    a.status, a.created_at, a.updated_at,
+    a.status, a.created_at, a.updated_at, a.completed_at,
     c.name AS clinic_name, c.address AS clinic_address,
-    c.latitude AS clinic_latitude, c.longitude AS clinic_longitude
+    c.latitude AS clinic_latitude, c.longitude AS clinic_longitude,
+    r.notes AS request_notes
 FROM appointments a
 JOIN clinics c ON c.id = a.clinic_id
+JOIN blood_requests r ON r.id = a.request_id
 WHERE a.id = $1
 `
 
@@ -111,10 +115,12 @@ type GetDonorAppointmentDetailRow struct {
 	Status          AppointmentStatus  `json:"status"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
+	CompletedAt     pgtype.Timestamptz `json:"completed_at"`
 	ClinicName      string             `json:"clinic_name"`
 	ClinicAddress   pgtype.Text        `json:"clinic_address"`
 	ClinicLatitude  pgtype.Float8      `json:"clinic_latitude"`
 	ClinicLongitude pgtype.Float8      `json:"clinic_longitude"`
+	RequestNotes    pgtype.Text        `json:"request_notes"`
 }
 
 // A donor's single appointment with the clinic context they need to attend:
@@ -132,16 +138,18 @@ func (q *Queries) GetDonorAppointmentDetail(ctx context.Context, id int64) (GetD
 		&i.Status,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.CompletedAt,
 		&i.ClinicName,
 		&i.ClinicAddress,
 		&i.ClinicLatitude,
 		&i.ClinicLongitude,
+		&i.RequestNotes,
 	)
 	return i, err
 }
 
 const listAppointmentsForClinic = `-- name: ListAppointmentsForClinic :many
-SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
+SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id, completed_at
 FROM appointments
 WHERE clinic_id = $1
 ORDER BY scheduled_at
@@ -173,6 +181,7 @@ func (q *Queries) ListAppointmentsForClinic(ctx context.Context, arg ListAppoint
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.SlotID,
+			&i.CompletedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -185,7 +194,7 @@ func (q *Queries) ListAppointmentsForClinic(ctx context.Context, arg ListAppoint
 }
 
 const listAppointmentsForDonor = `-- name: ListAppointmentsForDonor :many
-SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
+SELECT id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id, completed_at
 FROM appointments
 WHERE donor_user_id = $1
 ORDER BY scheduled_at
@@ -217,6 +226,7 @@ func (q *Queries) ListAppointmentsForDonor(ctx context.Context, arg ListAppointm
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.SlotID,
+			&i.CompletedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -228,11 +238,38 @@ func (q *Queries) ListAppointmentsForDonor(ctx context.Context, arg ListAppointm
 	return items, nil
 }
 
+const markAppointmentCompleted = `-- name: MarkAppointmentCompleted :one
+UPDATE appointments
+SET status = 'completed', completed_at = now(), updated_at = now()
+WHERE id = $1
+RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id, completed_at
+`
+
+// Completing a donation: stamps completed_at (the actual donation time, shown in
+// records alongside the scheduled time) as well as the status.
+func (q *Queries) MarkAppointmentCompleted(ctx context.Context, id int64) (Appointment, error) {
+	row := q.db.QueryRow(ctx, markAppointmentCompleted, id)
+	var i Appointment
+	err := row.Scan(
+		&i.ID,
+		&i.RequestID,
+		&i.DonorUserID,
+		&i.ClinicID,
+		&i.ScheduledAt,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.SlotID,
+		&i.CompletedAt,
+	)
+	return i, err
+}
+
 const setAppointmentStatus = `-- name: SetAppointmentStatus :one
 UPDATE appointments
 SET status = $1, updated_at = now()
 WHERE id = $2
-RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id
+RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id, completed_at
 `
 
 type SetAppointmentStatusParams struct {
@@ -255,6 +292,7 @@ func (q *Queries) SetAppointmentStatus(ctx context.Context, arg SetAppointmentSt
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.SlotID,
+		&i.CompletedAt,
 	)
 	return i, err
 }

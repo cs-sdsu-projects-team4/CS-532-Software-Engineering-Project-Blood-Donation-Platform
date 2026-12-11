@@ -71,6 +71,11 @@ type Querier interface {
 	GetClinic(ctx context.Context, id int64) (GetClinicRow, error)
 	// Explicit SQL for clinic booking mode + recurring weekly hours (#3).
 	GetClinicBookingMode(ctx context.Context, id int64) (BookingMode, error)
+	// One donation from the clinic's side, with the donor's full contact + blood type
+	// and the request comment. The clinic ownership check is in the handler
+	// (a.clinic_id must match the caller's clinic). Screening answers are fetched
+	// separately via GetLatestScreeningResponse.
+	GetClinicDonationDetail(ctx context.Context, id int64) (GetClinicDonationDetailRow, error)
 	// Returns the clinic a staff user belongs to and their clinic role. Used by the
 	// clinic RBAC checks; a user staffs at most one clinic in the MVP.
 	GetClinicMembershipByUser(ctx context.Context, userID int64) (ClinicMember, error)
@@ -78,6 +83,10 @@ type Querier interface {
 	// name, address, and coordinates for the map + directions. Ownership is checked
 	// in the handler against the caller.
 	GetDonorAppointmentDetail(ctx context.Context, id int64) (GetDonorAppointmentDetailRow, error)
+	// One donation from the donor's side: clinic context (name/address/coords for the
+	// map) plus the optional clinic comment on the request. Ownership checked in the
+	// handler against the caller.
+	GetDonorDonationDetail(ctx context.Context, id int64) (GetDonorDonationDetailRow, error)
 	GetDonorMatch(ctx context.Context, id int64) (DonorMatch, error)
 	GetDonorProfile(ctx context.Context, userID int64) (GetDonorProfileRow, error)
 	GetLatestScreeningResponse(ctx context.Context, donorUserID int64) (ScreeningResponse, error)
@@ -91,6 +100,8 @@ type Querier interface {
 	ListAppointmentsForClinic(ctx context.Context, arg ListAppointmentsForClinicParams) ([]Appointment, error)
 	ListAppointmentsForDonor(ctx context.Context, arg ListAppointmentsForDonorParams) ([]Appointment, error)
 	ListBloodRequestsByClinic(ctx context.Context, arg ListBloodRequestsByClinicParams) ([]ListBloodRequestsByClinicRow, error)
+	// Donations a clinic received, newest first (clinic Records list).
+	ListClinicDonations(ctx context.Context, arg ListClinicDonationsParams) ([]ListClinicDonationsRow, error)
 	ListClinicHours(ctx context.Context, clinicID int64) ([]ClinicHour, error)
 	// Staff of a clinic with their account details (system_admin / clinic_admin view).
 	ListClinicMembers(ctx context.Context, clinicID int64) ([]ListClinicMembersRow, error)
@@ -98,6 +109,14 @@ type Querier interface {
 	ListClinicSlots(ctx context.Context, clinicID int64) ([]ListClinicSlotsRow, error)
 	// System-admin clinic directory (soft-deleted clinics excluded).
 	ListClinics(ctx context.Context) ([]ListClinicsRow, error)
+	// Every completed donation a donor has made, across clinics — the "unified donor
+	// history" a clinic staffer opens from a donation. Clinic name + both times only.
+	ListDonationsByDonor(ctx context.Context, arg ListDonationsByDonorParams) ([]ListDonationsByDonorRow, error)
+	// Explicit SQL for donation records (completed appointments). A "donation" is an
+	// appointment with status='completed'; these feed the donor and clinic Records
+	// pages. completed_at is the actual donation time, scheduled_at the booked time.
+	// A donor's own donation history, newest first (donor Records list).
+	ListDonorDonations(ctx context.Context, arg ListDonorDonationsParams) ([]ListDonorDonationsRow, error)
 	// Donor-side view: "my matches" with the request context they need to respond.
 	// Clinic coordinates ride along so the booking UI can show where the donor
 	// would go (the donor's own location is never exposed).
@@ -116,6 +135,9 @@ type Querier interface {
 	ListPushTokensForUser(ctx context.Context, userID int64) ([]PushToken, error)
 	// System-admin audit feed: the most recent entries across all entities (FR-13).
 	ListRecentActivityLogs(ctx context.Context, rowLimit int32) ([]ActivityLog, error)
+	// Completing a donation: stamps completed_at (the actual donation time, shown in
+	// records alongside the scheduled time) as well as the status.
+	MarkAppointmentCompleted(ctx context.Context, id int64) (Appointment, error)
 	MarkAuthTokenUsed(ctx context.Context, id int64) error
 	// Accept a match as part of booking, so a donor books in one step instead of
 	// accepting then booking separately (#3). Idempotent: accepts from 'notified' or

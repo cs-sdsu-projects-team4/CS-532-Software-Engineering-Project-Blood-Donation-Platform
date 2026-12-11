@@ -251,6 +251,7 @@ type Appointment struct {
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 	SlotID      pgtype.Int8        `json:"slot_id"`
+	CompletedAt pgtype.Timestamptz `json:"completed_at"`
 }
 
 type AppointmentSlot struct {

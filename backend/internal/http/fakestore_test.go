@@ -317,6 +317,94 @@ func (f *fakeStore) SetAppointmentStatus(_ context.Context, arg store.SetAppoint
 	return a, nil
 }
 
+func (f *fakeStore) MarkAppointmentCompleted(_ context.Context, id int64) (store.Appointment, error) {
+	a, ok := f.appointments[id]
+	if !ok {
+		return store.Appointment{}, pgx.ErrNoRows
+	}
+	a.Status = store.AppointmentStatusCompleted
+	a.CompletedAt = pgtype.Timestamptz{Time: time.Now(), Valid: true}
+	f.appointments[id] = a
+	return a, nil
+}
+
+// --- donation records (completed appointments) ---
+
+func (f *fakeStore) ListClinicDonations(_ context.Context, arg store.ListClinicDonationsParams) ([]store.ListClinicDonationsRow, error) {
+	out := []store.ListClinicDonationsRow{}
+	for _, a := range f.appointments {
+		if a.ClinicID != arg.ClinicID || a.Status != store.AppointmentStatusCompleted {
+			continue
+		}
+		out = append(out, store.ListClinicDonationsRow{
+			ID: a.ID, RequestID: a.RequestID, DonorUserID: a.DonorUserID,
+			ScheduledAt: a.ScheduledAt, CompletedAt: a.CompletedAt,
+			DonorName:      f.usersByID[a.DonorUserID].FullName,
+			DonorBloodType: pgtype.Text{String: f.profiles[a.DonorUserID].BloodType, Valid: f.profiles[a.DonorUserID].BloodType != ""},
+		})
+	}
+	return out, nil
+}
+
+func (f *fakeStore) GetClinicDonationDetail(_ context.Context, id int64) (store.GetClinicDonationDetailRow, error) {
+	a, ok := f.appointments[id]
+	if !ok || a.Status != store.AppointmentStatusCompleted {
+		return store.GetClinicDonationDetailRow{}, pgx.ErrNoRows
+	}
+	u := f.usersByID[a.DonorUserID]
+	return store.GetClinicDonationDetailRow{
+		ID: a.ID, RequestID: a.RequestID, ClinicID: a.ClinicID, DonorUserID: a.DonorUserID,
+		ScheduledAt: a.ScheduledAt, CompletedAt: a.CompletedAt,
+		DonorName: u.FullName, DonorEmail: u.Email, DonorPhone: u.Phone,
+		DonorBloodType: pgtype.Text{String: f.profiles[a.DonorUserID].BloodType, Valid: f.profiles[a.DonorUserID].BloodType != ""},
+		RequestNotes:   f.requests[a.RequestID].Notes,
+	}, nil
+}
+
+func (f *fakeStore) ListDonorDonations(_ context.Context, arg store.ListDonorDonationsParams) ([]store.ListDonorDonationsRow, error) {
+	out := []store.ListDonorDonationsRow{}
+	for _, a := range f.appointments {
+		if a.DonorUserID != arg.DonorUserID || a.Status != store.AppointmentStatusCompleted {
+			continue
+		}
+		out = append(out, store.ListDonorDonationsRow{
+			ID: a.ID, RequestID: a.RequestID, ClinicID: a.ClinicID,
+			ScheduledAt: a.ScheduledAt, CompletedAt: a.CompletedAt,
+			ClinicName: f.clinics[a.ClinicID].Name,
+		})
+	}
+	return out, nil
+}
+
+func (f *fakeStore) GetDonorDonationDetail(_ context.Context, id int64) (store.GetDonorDonationDetailRow, error) {
+	a, ok := f.appointments[id]
+	if !ok || a.Status != store.AppointmentStatusCompleted {
+		return store.GetDonorDonationDetailRow{}, pgx.ErrNoRows
+	}
+	c := f.clinics[a.ClinicID]
+	return store.GetDonorDonationDetailRow{
+		ID: a.ID, RequestID: a.RequestID, DonorUserID: a.DonorUserID, ClinicID: a.ClinicID,
+		ScheduledAt: a.ScheduledAt, CompletedAt: a.CompletedAt,
+		ClinicName: c.Name, ClinicAddress: c.Address,
+		ClinicLatitude: c.Latitude, ClinicLongitude: c.Longitude,
+		RequestNotes: f.requests[a.RequestID].Notes,
+	}, nil
+}
+
+func (f *fakeStore) ListDonationsByDonor(_ context.Context, arg store.ListDonationsByDonorParams) ([]store.ListDonationsByDonorRow, error) {
+	out := []store.ListDonationsByDonorRow{}
+	for _, a := range f.appointments {
+		if a.DonorUserID != arg.DonorUserID || a.Status != store.AppointmentStatusCompleted {
+			continue
+		}
+		out = append(out, store.ListDonationsByDonorRow{
+			ID: a.ID, ClinicID: a.ClinicID, ScheduledAt: a.ScheduledAt,
+			CompletedAt: a.CompletedAt, ClinicName: f.clinics[a.ClinicID].Name,
+		})
+	}
+	return out, nil
+}
+
 func (f *fakeStore) ListAppointmentsForDonor(_ context.Context, arg store.ListAppointmentsForDonorParams) ([]store.Appointment, error) {
 	out := []store.Appointment{}
 	for _, a := range f.appointments {

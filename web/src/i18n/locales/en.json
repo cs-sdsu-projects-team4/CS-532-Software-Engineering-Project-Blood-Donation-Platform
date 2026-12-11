@@ -57,6 +57,8 @@
     "myRequests": "Requests",
     "myAppointments": "My appointments",
     "myProfile": "My profile",
+    "records": "My donations",
+    "clinicRecords": "Records",
     "settings": "Settings"
   },
   "settings": {
@@ -184,7 +186,8 @@
     "cancelTitle": "Cancel this appointment?",
     "cancelBody": "The time will be freed and the request will look for another donor.",
     "notEligibleBooking": "You already have a booked appointment — cancel it before booking another.",
-    "notEligibleCooldown": "You've donated recently. You can book again once the waiting period has passed."
+    "notEligibleCooldown": "You've donated recently. You can book again once the waiting period has passed.",
+    "clinicComment": "Clinic comment"
   },
   "availability": {
     "title": "Booking availability",
@@ -250,7 +253,49 @@
     "scheduled": "Scheduled",
     "status": "Status",
     "clinic": "Clinic",
-    "address": "Address"
+    "address": "Address",
+    "clinicComment": "Clinic comment"
+  },
+  "records": {
+    "title": "My donations",
+    "subtitle": "Every donation you've made, most recent first.",
+    "empty": "You haven't made any donations yet.",
+    "viewDetail": "View donation at {{clinic}}",
+    "col": { "clinic": "Clinic", "scheduled": "Appointment", "donated": "Donated" },
+    "clinic": "Clinic",
+    "address": "Address",
+    "scheduled": "Appointment time",
+    "donated": "Actual donation time",
+    "clinicComment": "Clinic comment"
+  },
+  "clinicRecords": {
+    "title": "Donations received",
+    "subtitle": "Donations your clinic has received, most recent first.",
+    "empty": "No donations recorded yet.",
+    "viewDetail": "View donation from {{donor}}",
+    "col": {
+      "donor": "Donor",
+      "bloodType": "Blood type",
+      "scheduled": "Appointment",
+      "donated": "Donated",
+      "clinic": "Clinic"
+    },
+    "bloodType": "Blood type",
+    "email": "Email",
+    "phone": "Phone",
+    "scheduled": "Appointment time",
+    "donated": "Actual donation time",
+    "comment": "Clinic comment",
+    "screening": "Screening survey",
+    "question": "Question",
+    "answer": "Answer",
+    "answerYes": "Yes",
+    "answerNo": "No",
+    "flagged": "Flagged",
+    "noScreening": "This donor has no screening on file.",
+    "viewHistory": "View all donations by this donor",
+    "hideHistory": "Hide donation history",
+    "historyEmpty": "No other donations on record."
   },
   "donorProfile": {
     "title": "My profile",

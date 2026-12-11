@@ -35,6 +35,7 @@ func (h *apiHandler) listMyMatches(w http.ResponseWriter, r *http.Request) {
 			BloodType:       m.BloodType,
 			Urgency:         m.Urgency,
 			NeededBy:        tsPtr(m.NeededBy),
+			Notes:           textPtr(m.Notes),
 			ClinicID:        m.ClinicID,
 			ClinicName:      m.ClinicName,
 			ClinicLatitude:  floatPtr(m.ClinicLatitude),
@@ -108,6 +109,7 @@ type donorMatchResponse struct {
 	BloodType       string   `json:"blood_type"`
 	Urgency         string   `json:"urgency"`
 	NeededBy        *string  `json:"needed_by"`
+	Notes           *string  `json:"notes"`
 	ClinicID        int64    `json:"clinic_id"`
 	ClinicName      string   `json:"clinic_name"`
 	ClinicLatitude  *float64 `json:"clinic_latitude"`
