@@ -66,7 +66,7 @@ LIMIT @row_limit OFFSET @row_offset;
 -- Clinic coordinates ride along so the booking UI can show where the donor
 -- would go (the donor's own location is never exposed).
 SELECT dm.id, dm.request_id, dm.distance_m, dm.status, dm.notified_at, dm.responded_at,
-    r.blood_type, r.urgency, r.needed_by, r.clinic_id, c.name AS clinic_name,
+    r.blood_type, r.urgency, r.needed_by, r.notes, r.clinic_id, c.name AS clinic_name,
     c.latitude AS clinic_latitude, c.longitude AS clinic_longitude
 FROM donor_matches dm
 JOIN blood_requests r ON r.id = dm.request_id

@@ -78,7 +78,7 @@ func (q *Queries) GetDonorMatch(ctx context.Context, id int64) (DonorMatch, erro
 
 const listMatchesForDonor = `-- name: ListMatchesForDonor :many
 SELECT dm.id, dm.request_id, dm.distance_m, dm.status, dm.notified_at, dm.responded_at,
-    r.blood_type, r.urgency, r.needed_by, r.clinic_id, c.name AS clinic_name,
+    r.blood_type, r.urgency, r.needed_by, r.notes, r.clinic_id, c.name AS clinic_name,
     c.latitude AS clinic_latitude, c.longitude AS clinic_longitude
 FROM donor_matches dm
 JOIN blood_requests r ON r.id = dm.request_id
@@ -104,6 +104,7 @@ type ListMatchesForDonorRow struct {
 	BloodType       string             `json:"blood_type"`
 	Urgency         string             `json:"urgency"`
 	NeededBy        pgtype.Timestamptz `json:"needed_by"`
+	Notes           pgtype.Text        `json:"notes"`
 	ClinicID        int64              `json:"clinic_id"`
 	ClinicName      string             `json:"clinic_name"`
 	ClinicLatitude  pgtype.Float8      `json:"clinic_latitude"`
@@ -132,6 +133,7 @@ func (q *Queries) ListMatchesForDonor(ctx context.Context, arg ListMatchesForDon
 			&i.BloodType,
 			&i.Urgency,
 			&i.NeededBy,
+			&i.Notes,
 			&i.ClinicID,
 			&i.ClinicName,
 			&i.ClinicLatitude,

@@ -230,10 +230,12 @@ func (h *apiHandler) getMyAppointment(w http.ResponseWriter, r *http.Request) {
 		Status:          string(row.Status),
 		CreatedAt:       tsString(row.CreatedAt),
 		UpdatedAt:       tsString(row.UpdatedAt),
+		CompletedAt:     tsPtr(row.CompletedAt),
 		ClinicName:      row.ClinicName,
 		ClinicAddress:   textPtr(row.ClinicAddress),
 		ClinicLatitude:  floatPtr(row.ClinicLatitude),
 		ClinicLongitude: floatPtr(row.ClinicLongitude),
+		RequestNotes:    textPtr(row.RequestNotes),
 	})
 }
 
@@ -391,10 +393,7 @@ func (h *apiHandler) cancelAppointment(ctx context.Context, appt store.Appointme
 func (h *apiHandler) completeAppointment(ctx context.Context, appt store.Appointment) (store.Appointment, error) {
 	var updated store.Appointment
 	err := h.inTx(ctx, func(q store.Querier) error {
-		u, e := q.SetAppointmentStatus(ctx, store.SetAppointmentStatusParams{
-			Status: store.AppointmentStatusCompleted,
-			ID:     appt.ID,
-		})
+		u, e := q.MarkAppointmentCompleted(ctx, appt.ID)
 		if e != nil {
 			return e
 		}
@@ -451,10 +450,12 @@ type donorAppointmentDetailResponse struct {
 	Status          string   `json:"status"`
 	CreatedAt       string   `json:"created_at"`
 	UpdatedAt       string   `json:"updated_at"`
+	CompletedAt     *string  `json:"completed_at"`
 	ClinicName      string   `json:"clinic_name"`
 	ClinicAddress   *string  `json:"clinic_address"`
 	ClinicLatitude  *float64 `json:"clinic_latitude"`
 	ClinicLongitude *float64 `json:"clinic_longitude"`
+	RequestNotes    *string  `json:"request_notes"`
 }
 
 func toAppointmentResponse(a store.Appointment) appointmentResponse {
