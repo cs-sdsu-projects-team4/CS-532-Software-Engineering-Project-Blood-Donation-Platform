@@ -105,6 +105,16 @@ func (f *fakeStore) GetDonorProfile(_ context.Context, userID int64) (store.GetD
 	return p, nil
 }
 
+func (f *fakeStore) SetDonorLastDonation(_ context.Context, arg store.SetDonorLastDonationParams) error {
+	p, ok := f.profiles[arg.UserID]
+	if !ok {
+		return pgx.ErrNoRows
+	}
+	p.LastDonationDate = arg.LastDonationDate
+	f.profiles[arg.UserID] = p
+	return nil
+}
+
 func (f *fakeStore) UpdateDonorProfile(_ context.Context, arg store.UpdateDonorProfileParams) (store.UpdateDonorProfileRow, error) {
 	p, ok := f.profiles[arg.UserID]
 	if !ok {

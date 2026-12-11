@@ -160,6 +160,11 @@ type Querier interface {
 	// Set during stage-2 onboarding (the screening submission carries the donor's
 	// self-reported blood type, which was moved out of the registration form).
 	SetDonorBloodType(ctx context.Context, arg SetDonorBloodTypeParams) error
+	// Records a donation date on the donor's profile. Called when a clinic marks an
+	// appointment completed (#2), so the donation-interval cooldown (56 days) is
+	// enforced by matching from an authoritative, clinic-confirmed date rather than
+	// a self-reported one.
+	SetDonorLastDonation(ctx context.Context, arg SetDonorLastDonationParams) error
 	// Donors never pick a location on a map; the web client captures the browser's
 	// geolocation and writes it here (silently, on login). The coordinates are
 	// private — used only for distance-to-clinic matching, never returned to anyone.

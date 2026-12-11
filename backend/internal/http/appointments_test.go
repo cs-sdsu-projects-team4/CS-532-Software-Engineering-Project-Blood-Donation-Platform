@@ -143,10 +143,11 @@ func TestUpdateClinicAppointment(t *testing.T) {
 	e := newTestEnv(t)
 	defer e.close()
 	admin := e.adminToken(t) // clinic_admin at clinic 100
-	e.fake.appointments[7] = store.Appointment{ID: 7, DonorUserID: 1, ClinicID: 100, Status: store.AppointmentStatusScheduled}
+	e.fake.requests[10] = store.GetBloodRequestRow{ID: 10, ClinicID: 100, Status: store.RequestStatusApproved}
+	e.fake.appointments[7] = store.Appointment{ID: 7, RequestID: 10, DonorUserID: 1, ClinicID: 100, Status: store.AppointmentStatusScheduled}
 	e.fake.appointments[9] = store.Appointment{ID: 9, DonorUserID: 1, ClinicID: 200, Status: store.AppointmentStatusScheduled}
 
-	t.Run("record outcome", func(t *testing.T) {
+	t.Run("record outcome completes, records donation, and fulfils the request", func(t *testing.T) {
 		resp := e.do(t, http.MethodPatch, "/api/v1/appointments/7", admin, map[string]any{"status": "completed"})
 		if resp.StatusCode != http.StatusOK {
 			t.Fatalf("got %d, want 200", resp.StatusCode)
@@ -155,6 +156,14 @@ func TestUpdateClinicAppointment(t *testing.T) {
 		decodeBody(t, resp, &out)
 		if out.Status != "completed" {
 			t.Fatalf("status = %q, want completed", out.Status)
+		}
+		// Completing records the donation (#2)...
+		if !e.fake.profiles[1].LastDonationDate.Valid {
+			t.Fatalf("donor 1 last_donation_date not set after completion")
+		}
+		// ...and fulfils the linked request (#2).
+		if e.fake.requests[10].Status != store.RequestStatusFulfilled {
+			t.Fatalf("request 10 status = %q, want fulfilled", e.fake.requests[10].Status)
 		}
 	})
 

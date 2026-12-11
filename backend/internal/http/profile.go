@@ -7,6 +7,7 @@ import (
 
 	"github.com/blood-donation/backend/internal/auth"
 	"github.com/blood-donation/backend/internal/domain"
+	"github.com/blood-donation/backend/internal/matching"
 	"github.com/blood-donation/backend/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -124,6 +125,23 @@ func (h *apiHandler) updateMyProfile(w http.ResponseWriter, r *http.Request) {
 		if perr != nil {
 			writeError(w, http.StatusBadRequest, "invalid_request", "last_donation_date must be YYYY-MM-DD")
 			return
+		}
+		now := time.Now()
+		if t.After(now) {
+			writeError(w, http.StatusBadRequest, "invalid_request",
+				"last_donation_date cannot be in the future")
+			return
+		}
+		// A donor can't backdate their last donation to escape the cooldown (#2):
+		// while an existing donation is still inside the interval, the date may only
+		// move forward (a more recent donation), never earlier.
+		if cur.LastDonationDate.Valid {
+			cooldownEnd := cur.LastDonationDate.Time.AddDate(0, 0, matching.MinDonationIntervalDays)
+			if cooldownEnd.After(now) && t.Before(cur.LastDonationDate.Time) {
+				writeError(w, http.StatusBadRequest, "invalid_request",
+					"you can't move your last donation date earlier during the donation waiting period")
+				return
+			}
 		}
 		params.LastDonationDate = pgtype.Date{Time: t, Valid: true}
 	}

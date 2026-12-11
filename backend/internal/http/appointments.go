@@ -334,11 +334,19 @@ func (h *apiHandler) updateClinicAppointment(w http.ResponseWriter, r *http.Requ
 	}
 
 	var updated store.Appointment
-	if body.Status == string(store.AppointmentStatusCancelled) {
+	switch body.Status {
+	case string(store.AppointmentStatusCancelled):
 		// Cancelling frees the slot and returns the donor's match to 'notified' so
 		// the roster stays accurate (#2) — shared with the donor-side cancel path.
 		updated, err = h.cancelAppointment(r.Context(), appt)
-	} else {
+	case string(store.AppointmentStatusCompleted):
+		// Completing the appointment IS recording the donation (#2): in one tx we
+		// mark it completed, stamp the donor's last_donation_date (which starts the
+		// 56-day cooldown enforced by matching), and fulfil the linked request if it
+		// is still open. This keeps the appointment "Completed" and request
+		// "Fulfilled" states in lockstep instead of two disconnected buttons.
+		updated, err = h.completeAppointment(r.Context(), appt)
+	default:
 		updated, err = h.queries.SetAppointmentStatus(r.Context(), store.SetAppointmentStatusParams{
 			Status: store.AppointmentStatus(body.Status),
 			ID:     apptID,
@@ -372,6 +380,53 @@ func (h *apiHandler) cancelAppointment(ctx context.Context, appt store.Appointme
 			RequestID:   appt.RequestID,
 			DonorUserID: appt.DonorUserID,
 		})
+	})
+	return updated, err
+}
+
+// completeAppointment marks an appointment completed and, in the same
+// transaction, records the donation on the donor's profile and fulfils the
+// linked request if it is still approved (#2). The donation date drives the
+// 56-day cooldown (MinDonationIntervalDays) enforced by the matching pipeline.
+func (h *apiHandler) completeAppointment(ctx context.Context, appt store.Appointment) (store.Appointment, error) {
+	var updated store.Appointment
+	err := h.inTx(ctx, func(q store.Querier) error {
+		u, e := q.SetAppointmentStatus(ctx, store.SetAppointmentStatusParams{
+			Status: store.AppointmentStatusCompleted,
+			ID:     appt.ID,
+		})
+		if e != nil {
+			return e
+		}
+		updated = u
+
+		// Record the donation on the donor's profile from the appointment date.
+		donationDate := pgtype.Date{Time: appt.ScheduledAt.Time, Valid: appt.ScheduledAt.Valid}
+		if !donationDate.Valid {
+			donationDate = pgtype.Date{Time: time.Now(), Valid: true}
+		}
+		if e = q.SetDonorLastDonation(ctx, store.SetDonorLastDonationParams{
+			UserID:           appt.DonorUserID,
+			LastDonationDate: donationDate,
+		}); e != nil {
+			return e
+		}
+
+		// Fulfil the request the donation satisfied, but only from 'approved' so we
+		// never override a cancelled/already-fulfilled request.
+		req, e := q.GetBloodRequest(ctx, appt.RequestID)
+		if e != nil {
+			return e
+		}
+		if req.Status == store.RequestStatusApproved {
+			if _, e = q.SetBloodRequestStatus(ctx, store.SetBloodRequestStatusParams{
+				Status: store.RequestStatusFulfilled,
+				ID:     appt.RequestID,
+			}); e != nil {
+				return e
+			}
+		}
+		return nil
 	})
 	return updated, err
 }

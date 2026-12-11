@@ -226,6 +226,8 @@ WHERE r.status = 'approved' AND r.location IS NOT NULL
     AND dp.is_available AND dp.is_age_eligible AND dp.location IS NOT NULL
     AND ST_DWithin(dp.location, r.location, r.radius_m)
     AND (s.has_flags IS NULL OR s.has_flags = FALSE)
+    -- Hide requests whose needed-by has already passed (#3).
+    AND (r.needed_by IS NULL OR r.needed_by >= now())
     AND NOT EXISTS (
         SELECT 1 FROM donor_matches dm
         WHERE dm.request_id = r.id AND dm.donor_user_id = $1

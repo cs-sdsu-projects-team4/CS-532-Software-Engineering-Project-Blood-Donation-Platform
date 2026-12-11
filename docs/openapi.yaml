@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Blood Donation Coordination API
-  version: 0.6.0
+  version: 0.7.0
   description: >
     REST contract for the Blood Donation Coordination App. Covers the
     account/access foundation (donor registration, JWT auth, profiles, screening —
@@ -474,6 +474,11 @@ paths:
     patch:
       tags: [appointments]
       summary: Record an appointment outcome (clinic staff)
+      description: >
+        Marking an appointment `completed` records the donation on the donor's
+        profile (starting the 56-day cooldown) and fulfils the linked request if
+        it is still approved. Marking it `cancelled` frees the slot and returns
+        the donor's match to notified.
       parameters: [{ $ref: "#/components/parameters/IdParam" }]
       requestBody:
         required: true
