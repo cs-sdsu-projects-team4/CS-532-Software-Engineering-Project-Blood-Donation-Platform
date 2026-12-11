@@ -26,6 +26,7 @@ func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager,
 	r.Use(middleware.RealIP)                    // trust proxy headers for client IP
 	r.Use(middleware.Logger)                    // log method, path, status, duration
 	r.Use(middleware.Recoverer)                 // turn panics into 500s, don't crash
+	r.Use(secureHeaders)                        // conservative security response headers
 	r.Use(middleware.Timeout(30 * time.Second)) // cap request duration
 
 	h := &healthHandler{db: db}
@@ -42,6 +43,20 @@ func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager,
 	mountV1(r, api, tokens)
 
 	return r
+}
+
+// secureHeaders sets conservative security response headers on every reply. The
+// API serves only JSON (never HTML), so these are cheap defence-in-depth against
+// content-type sniffing, clickjacking, and referrer leakage. HTTPS/HSTS and CSP
+// for the web client are terminated at the nginx layer in deploy/.
+func secureHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // mountV1 registers all /api/v1 feature routes on r. It is separated from
