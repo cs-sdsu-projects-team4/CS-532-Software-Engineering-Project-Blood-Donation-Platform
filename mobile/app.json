@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Blood Donation",
+    "slug": "blood-donation-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "blooddonation",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "org.blooddonation.donor",
+      "usesCleartextTraffic": true
+    },
+    "plugins": ["expo-secure-store"]
+  }
+}
