@@ -1,8 +1,8 @@
-import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 
 import { EmptyState, ErrorState, Loading } from "@/components/states";
-import { useAsync } from "../hooks/useAsync";
+import { Pagination } from "@/components/Pagination";
+import { usePagedList } from "../hooks/usePagedList";
 import { formatDateTime } from "../lib/format";
 import { listActivity } from "../lib/admin-api";
 import type { ActivityLog } from "../types/activity";
@@ -16,11 +16,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-const RECENT_LIMIT = 100;
-
 export default function ActivityPage() {
-  const load = useCallback(() => listActivity(RECENT_LIMIT), []);
-  const { data, error, loading, reload } = useAsync(load);
+  const { data, error, loading, reload, page, hasPrev, hasNext, next, prev } =
+    usePagedList(listActivity);
   const { t } = useTranslation();
 
   function actorLabel(log: ActivityLog): string {
@@ -44,7 +42,7 @@ export default function ActivityPage() {
         {t("activity.title")}
       </h1>
       <p className="text-muted-foreground mt-1 text-sm">
-        {t("activity.subtitle", { count: RECENT_LIMIT })}
+        {t("activity.subtitle")}
       </p>
 
       {loading && <Loading />}
@@ -86,6 +84,16 @@ export default function ActivityPage() {
             </TableBody>
           </Table>
         </Card>
+      )}
+
+      {!loading && !error && (
+        <Pagination
+          page={page}
+          hasPrev={hasPrev}
+          hasNext={hasNext}
+          onPrev={prev}
+          onNext={next}
+        />
       )}
     </section>
   );

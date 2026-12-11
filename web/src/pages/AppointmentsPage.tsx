@@ -1,10 +1,11 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import AppointmentStatusBadge from "../components/AppointmentStatusBadge";
 import { EmptyState, ErrorState, Loading } from "@/components/states";
-import { useAsync } from "../hooks/useAsync";
+import { Pagination } from "@/components/Pagination";
+import { usePagedList } from "../hooks/usePagedList";
 import { formatDateTime } from "../lib/format";
 import {
   listClinicAppointments,
@@ -101,8 +102,8 @@ function AppointmentRow({
 }
 
 export default function AppointmentsPage() {
-  const load = useCallback(() => listClinicAppointments(), []);
-  const { data, error, loading, reload } = useAsync(load);
+  const { data, error, loading, reload, page, hasPrev, hasNext, next, prev } =
+    usePagedList(listClinicAppointments);
   const { t } = useTranslation();
 
   return (
@@ -139,6 +140,16 @@ export default function AppointmentsPage() {
             </TableBody>
           </Table>
         </Card>
+      )}
+
+      {!loading && !error && (
+        <Pagination
+          page={page}
+          hasPrev={hasPrev}
+          hasNext={hasNext}
+          onPrev={prev}
+          onNext={next}
+        />
       )}
     </section>
   );

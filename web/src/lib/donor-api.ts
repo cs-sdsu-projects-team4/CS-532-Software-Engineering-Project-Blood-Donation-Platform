@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { pageQuery, type PageOpts } from "./paging";
 import type {
   Appointment,
   DonorAppointmentDetail,
@@ -121,9 +122,9 @@ export function respondToOpenRequest(
   );
 }
 
-/** GET /donor/appointments — the caller's booked appointments. */
-export function listMyAppointments(): Promise<Appointment[]> {
-  return apiFetch<Appointment[]>("/v1/donor/appointments");
+/** GET /donor/appointments — the caller's booked appointments (paged). */
+export function listMyAppointments(opts?: PageOpts): Promise<Appointment[]> {
+  return apiFetch<Appointment[]>(`/v1/donor/appointments${pageQuery(opts)}`);
 }
 
 /**

@@ -15,6 +15,12 @@
     "dismiss": "Dismiss",
     "skipToContent": "Skip to main content"
   },
+  "pagination": {
+    "label": "Pagination",
+    "prev": "Previous",
+    "next": "Next",
+    "page": "Page {{page}}"
+  },
   "datepicker": {
     "pickDate": "Pick a date",
     "pickDateTime": "Pick date & time"
@@ -172,7 +178,13 @@
     "openTitle": "Open requests near you",
     "openSubtitle": "Approved requests you're eligible for. Accept to book a time.",
     "openEmpty": "No open requests match your blood type and location right now.",
-    "openHours": "Open hours"
+    "openHours": "Open hours",
+    "booked": "Booked",
+    "cancelBooking": "Cancel booking",
+    "cancelTitle": "Cancel this appointment?",
+    "cancelBody": "The time will be freed and the request will look for another donor.",
+    "notEligibleBooking": "You already have a booked appointment — cancel it before booking another.",
+    "notEligibleCooldown": "You've donated recently. You can book again once the waiting period has passed."
   },
   "availability": {
     "title": "Booking availability",
@@ -457,7 +469,7 @@
   },
   "activity": {
     "title": "Activity log",
-    "subtitle": "The {{count}} most recent actions across the platform, newest first.",
+    "subtitle": "Actions across the platform, newest first.",
     "empty": "No activity recorded yet.",
     "system": "System",
     "user": "User #{{id}}",

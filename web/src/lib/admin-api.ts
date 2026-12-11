@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { pageQuery, type PageOpts } from "./paging";
 import type { ActivityLog } from "../types/activity";
 import type {
   Clinic,
@@ -8,9 +9,9 @@ import type {
   StaffRole,
 } from "../types/clinic";
 
-/** GET /admin/clinics — all clinics (system_admin). */
-export function listClinics(): Promise<Clinic[]> {
-  return apiFetch<Clinic[]>("/v1/admin/clinics");
+/** GET /admin/clinics — clinics (system_admin, paged). */
+export function listClinics(opts?: PageOpts): Promise<Clinic[]> {
+  return apiFetch<Clinic[]>(`/v1/admin/clinics${pageQuery(opts)}`);
 }
 
 /** GET /admin/clinics/{id} — one clinic (system_admin). */
@@ -80,8 +81,7 @@ export function createClinicMember(
   });
 }
 
-/** GET /admin/activity — recent audit-log entries, newest first (system_admin). */
-export function listActivity(limit?: number): Promise<ActivityLog[]> {
-  const query = limit ? `?limit=${limit}` : "";
-  return apiFetch<ActivityLog[]>(`/v1/admin/activity${query}`);
+/** GET /admin/activity — audit-log entries, newest first (system_admin, paged). */
+export function listActivity(opts?: PageOpts): Promise<ActivityLog[]> {
+  return apiFetch<ActivityLog[]>(`/v1/admin/activity${pageQuery(opts)}`);
 }

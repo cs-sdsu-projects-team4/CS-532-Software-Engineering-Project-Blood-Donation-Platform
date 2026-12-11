@@ -1,11 +1,11 @@
-import { useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import StatusBadge from "../components/StatusBadge";
 import { EmptyState, ErrorState, Loading } from "@/components/states";
-import { useAsync } from "../hooks/useAsync";
+import { Pagination } from "@/components/Pagination";
+import { usePagedList } from "../hooks/usePagedList";
 import { formatDateTime } from "../lib/format";
 import { listRequests } from "../lib/requests-api";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,8 @@ import {
 } from "@/components/ui/table";
 
 export default function RequestsPage() {
-  const load = useCallback(() => listRequests(), []);
-  const { data, error, loading, reload } = useAsync(load);
+  const { data, error, loading, reload, page, hasPrev, hasNext, next, prev } =
+    usePagedList(listRequests);
   const { t } = useTranslation();
 
   return (
@@ -84,6 +84,16 @@ export default function RequestsPage() {
             </TableBody>
           </Table>
         </Card>
+      )}
+
+      {!loading && !error && (
+        <Pagination
+          page={page}
+          hasPrev={hasPrev}
+          hasNext={hasNext}
+          onPrev={prev}
+          onNext={next}
+        />
       )}
     </section>
   );

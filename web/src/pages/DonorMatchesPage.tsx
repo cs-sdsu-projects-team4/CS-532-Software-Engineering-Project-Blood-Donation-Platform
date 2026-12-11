@@ -1,10 +1,14 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import ConfirmDialog from "../components/ConfirmDialog";
+import { EmptyState, ErrorState, Loading } from "@/components/states";
 import { useAsync } from "../hooks/useAsync";
 import { formatDateTime } from "../lib/format";
 import {
   bookAppointment,
+  cancelMyAppointment,
+  getMyProfile,
   listMyAppointments,
   listMyMatches,
   listOpenRequests,
@@ -12,11 +16,11 @@ import {
   respondToOpenRequest,
 } from "../lib/donor-api";
 import { getBookingOptions } from "../lib/availability-api";
+import type { Appointment } from "../types/appointment";
 import type { DonorMatch, OpenRequest } from "../types/donor";
 import type { BookingOptions } from "../types/availability";
 import LocationMap from "@/components/LocationMap";
 import { DateTimePicker } from "@/components/DateTimePicker";
-import { EmptyState, ErrorState, Loading } from "@/components/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -37,12 +41,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const MATCH_STYLES: Record<DonorMatch["status"], string> = {
-  notified: "border-amber-200 bg-amber-50 text-amber-700",
-  accepted: "border-green-200 bg-green-50 text-green-700",
-  declined: "border-red-200 bg-red-50 text-red-700",
-  expired: "border-border bg-muted text-muted-foreground",
-};
+// Mirrors backend matching.MinDonationIntervalDays. Used only to gray out the
+// Book button early; the backend remains the source of truth on eligibility.
+const DONATION_COOLDOWN_DAYS = 56;
 
 function formatDistance(meters: number | null): string {
   if (meters == null) return "—";
@@ -54,6 +55,10 @@ function minToHHMM(min: number): string {
 }
 
 const DAY_KEYS = ["0", "1", "2", "3", "4", "5", "6"];
+
+function isPast(neededBy: string | null): boolean {
+  return neededBy != null && new Date(neededBy).getTime() < Date.now();
+}
 
 /**
  * The single reserve step (#3): booking IS accepting. For a match the id is known
@@ -96,7 +101,6 @@ function BookDialog({
       : options.slots;
   }, [options, maxDate]);
 
-  // Resolve the match + load options once, when the dialog first opens.
   async function handleOpenChange(next: boolean) {
     setOpen(next);
     if (next && !options && !loading) {
@@ -262,7 +266,61 @@ function OpportunityCard({
   );
 }
 
-function MatchCard({ match, onChanged }: { match: DonorMatch; onChanged: () => void }) {
+// A match the donor has already booked: no Book button, just "Booked" + Cancel (#1).
+function BookedCard({
+  match,
+  appointment,
+  onChanged,
+}: {
+  match: DonorMatch;
+  appointment: Appointment;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <OpportunityCard
+      clinicName={match.clinic_name}
+      statusBadge={
+        <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
+          {t("donorMatches.booked")}
+        </Badge>
+      }
+      bloodType={match.blood_type}
+      urgency={match.urgency}
+      distanceM={match.distance_m}
+      neededBy={match.needed_by}
+    >
+      <span className="text-muted-foreground text-sm">
+        {formatDateTime(appointment.scheduled_at)}
+      </span>
+      <ConfirmDialog
+        trigger={
+          <Button size="sm" variant="outline">
+            {t("donorMatches.cancelBooking")}
+          </Button>
+        }
+        title={t("donorMatches.cancelTitle")}
+        description={t("donorMatches.cancelBody")}
+        confirmLabel={t("donorMatches.cancelBooking")}
+        destructive
+        onConfirm={async () => {
+          await cancelMyAppointment(appointment.id);
+          onChanged();
+        }}
+      />
+    </OpportunityCard>
+  );
+}
+
+function MatchCard({
+  match,
+  canBook,
+  onChanged,
+}: {
+  match: DonorMatch;
+  canBook: boolean;
+  onChanged: () => void;
+}) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -283,22 +341,30 @@ function MatchCard({ match, onChanged }: { match: DonorMatch; onChanged: () => v
     <OpportunityCard
       clinicName={match.clinic_name}
       statusBadge={
-        <Badge variant="outline" className={MATCH_STYLES[match.status]}>
-          {t(`matchStatus.${match.status}`)}
-        </Badge>
+        match.status === "accepted" ? (
+          <Badge variant="outline" className="border-green-200 bg-green-50 text-green-700">
+            {t("matchStatus.accepted")}
+          </Badge>
+        ) : undefined
       }
       bloodType={match.blood_type}
       urgency={match.urgency}
       distanceM={match.distance_m}
       neededBy={match.needed_by}
     >
-      <BookDialog
-        resolveMatchId={() => Promise.resolve(match.id)}
-        clinicLat={match.clinic_latitude}
-        clinicLng={match.clinic_longitude}
-        neededBy={match.needed_by}
-        onBooked={onChanged}
-      />
+      {canBook ? (
+        <BookDialog
+          resolveMatchId={() => Promise.resolve(match.id)}
+          clinicLat={match.clinic_latitude}
+          clinicLng={match.clinic_longitude}
+          neededBy={match.needed_by}
+          onBooked={onChanged}
+        />
+      ) : (
+        <Button size="sm" disabled>
+          {t("donorMatches.book")}
+        </Button>
+      )}
       {match.status === "notified" && (
         <Button size="sm" variant="outline" disabled={busy} onClick={decline}>
           {t("donorMatches.decline")}
@@ -315,9 +381,11 @@ function MatchCard({ match, onChanged }: { match: DonorMatch; onChanged: () => v
 
 function OpenRequestCard({
   request,
+  canBook,
   onChanged,
 }: {
   request: OpenRequest;
+  canBook: boolean;
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
@@ -344,15 +412,21 @@ function OpenRequestCard({
       distanceM={request.distance_m}
       neededBy={request.needed_by}
     >
-      <BookDialog
-        resolveMatchId={async () =>
-          (await respondToOpenRequest(request.request_id, "accept")).match_id
-        }
-        clinicLat={null}
-        clinicLng={null}
-        neededBy={request.needed_by}
-        onBooked={onChanged}
-      />
+      {canBook ? (
+        <BookDialog
+          resolveMatchId={async () =>
+            (await respondToOpenRequest(request.request_id, "accept")).match_id
+          }
+          clinicLat={null}
+          clinicLng={null}
+          neededBy={request.needed_by}
+          onBooked={onChanged}
+        />
+      ) : (
+        <Button size="sm" disabled>
+          {t("donorMatches.book")}
+        </Button>
+      )}
       <Button size="sm" variant="outline" disabled={busy} onClick={decline}>
         {t("donorMatches.decline")}
       </Button>
@@ -373,42 +447,70 @@ export default function DonorMatchesPage() {
   const open = useAsync(loadOpen);
   const loadAppts = useCallback(() => listMyAppointments(), []);
   const appts = useAsync(loadAppts);
+  const loadProfile = useCallback(() => getMyProfile(), []);
+  const profile = useAsync(loadProfile);
 
-  // Booking + cancel keep match and appointment state in sync, so refresh all three.
   const reloadAll = useCallback(() => {
     matches.reload();
     open.reload();
     appts.reload();
-  }, [matches, open, appts]);
+    profile.reload();
+  }, [matches, open, appts, profile]);
 
-  // Requests that already have a live booking live on the Appointments page, not
-  // here, so filter them out to avoid a stale "Book" on something already booked.
-  const bookedRequestIds = useMemo(
-    () =>
-      new Set(
-        (appts.data ?? [])
-          .filter((a) => a.status === "scheduled")
-          .map((a) => a.request_id),
-      ),
-    [appts.data],
-  );
+  // request_id -> the donor's live (scheduled) appointment for it.
+  const scheduledByRequest = useMemo(() => {
+    const m = new Map<number, Appointment>();
+    for (const a of appts.data ?? []) {
+      if (a.status === "scheduled") m.set(a.request_id, a);
+    }
+    return m;
+  }, [appts.data]);
 
-  const actionableMatches =
+  // The donor can only hold one booking, and can't donate again until the
+  // cooldown passes — both gray out further Book buttons (#1).
+  const inCooldown = useMemo(() => {
+    const last = profile.data?.last_donation_date;
+    if (!last) return false;
+    const end = new Date(last);
+    end.setDate(end.getDate() + DONATION_COOLDOWN_DAYS);
+    return end.getTime() > Date.now();
+  }, [profile.data]);
+  const hasBooking = scheduledByRequest.size > 0;
+  const canBook = !hasBooking && !inCooldown;
+
+  // Hide matches whose needed-by has passed unless they're already booked (#3).
+  const visibleMatches =
     matches.data?.filter(
       (m) =>
         (m.status === "notified" || m.status === "accepted") &&
-        !bookedRequestIds.has(m.request_id),
+        (scheduledByRequest.has(m.request_id) || !isPast(m.needed_by)),
     ) ?? [];
+  const bookedMatches = visibleMatches.filter((m) =>
+    scheduledByRequest.has(m.request_id),
+  );
+  const openMatches = visibleMatches.filter(
+    (m) => !scheduledByRequest.has(m.request_id),
+  );
   const openRequests =
-    open.data?.filter((r) => !bookedRequestIds.has(r.request_id)) ?? [];
+    open.data?.filter(
+      (r) => !scheduledByRequest.has(r.request_id) && !isPast(r.needed_by),
+    ) ?? [];
 
-  const loading = matches.loading || open.loading || appts.loading;
-  const errorMsg = matches.error ?? open.error ?? appts.error;
+  const loading =
+    matches.loading || open.loading || appts.loading || profile.loading;
+  const errorMsg = matches.error ?? open.error ?? appts.error ?? profile.error;
   const isEmpty =
     !loading &&
     !errorMsg &&
-    actionableMatches.length === 0 &&
+    bookedMatches.length === 0 &&
+    openMatches.length === 0 &&
     openRequests.length === 0;
+
+  const notEligibleNote = hasBooking
+    ? t("donorMatches.notEligibleBooking")
+    : inCooldown
+      ? t("donorMatches.notEligibleCooldown")
+      : null;
 
   return (
     <section>
@@ -423,13 +525,34 @@ export default function DonorMatchesPage() {
       {errorMsg && !loading && <ErrorState message={errorMsg} onRetry={reloadAll} />}
       {isEmpty && <EmptyState message={t("donorMatches.empty")} />}
 
-      {!loading && !errorMsg && (actionableMatches.length > 0 || openRequests.length > 0) && (
+      {!loading && !errorMsg && !isEmpty && (
         <div className="mt-6 space-y-3">
-          {actionableMatches.map((m) => (
-            <MatchCard key={`m-${m.id}`} match={m} onChanged={reloadAll} />
+          {bookedMatches.map((m) => (
+            <BookedCard
+              key={`b-${m.id}`}
+              match={m}
+              appointment={scheduledByRequest.get(m.request_id)!}
+              onChanged={reloadAll}
+            />
+          ))}
+
+          {/* When a booking blocks new ones, explain why the buttons are greyed. */}
+          {!canBook && (openMatches.length > 0 || openRequests.length > 0) && notEligibleNote && (
+            <p className="text-muted-foreground text-sm" role="note">
+              {notEligibleNote}
+            </p>
+          )}
+
+          {openMatches.map((m) => (
+            <MatchCard key={`m-${m.id}`} match={m} canBook={canBook} onChanged={reloadAll} />
           ))}
           {openRequests.map((req) => (
-            <OpenRequestCard key={`o-${req.request_id}`} request={req} onChanged={reloadAll} />
+            <OpenRequestCard
+              key={`o-${req.request_id}`}
+              request={req}
+              canBook={canBook}
+              onChanged={reloadAll}
+            />
           ))}
         </div>
       )}

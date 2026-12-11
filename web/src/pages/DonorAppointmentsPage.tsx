@@ -1,11 +1,11 @@
-import { useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
 import AppointmentStatusBadge from "../components/AppointmentStatusBadge";
 import ConfirmDialog from "../components/ConfirmDialog";
 import { EmptyState, ErrorState, Loading } from "@/components/states";
-import { useAsync } from "../hooks/useAsync";
+import { Pagination } from "@/components/Pagination";
+import { usePagedList } from "../hooks/usePagedList";
 import { formatDateTime } from "../lib/format";
 import { cancelMyAppointment, listMyAppointments } from "../lib/donor-api";
 import { Button } from "@/components/ui/button";
@@ -20,8 +20,8 @@ import {
 } from "@/components/ui/table";
 
 export default function DonorAppointmentsPage() {
-  const load = useCallback(() => listMyAppointments(), []);
-  const { data, error, loading, reload } = useAsync(load);
+  const { data, error, loading, reload, page, hasPrev, hasNext, next, prev } =
+    usePagedList(listMyAppointments);
   const { t } = useTranslation();
   const navigate = useNavigate();
 
@@ -100,6 +100,16 @@ export default function DonorAppointmentsPage() {
             </TableBody>
           </Table>
         </Card>
+      )}
+
+      {!loading && !error && (
+        <Pagination
+          page={page}
+          hasPrev={hasPrev}
+          hasNext={hasNext}
+          onPrev={prev}
+          onNext={next}
+        />
       )}
     </section>
   );

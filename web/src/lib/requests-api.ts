@@ -1,4 +1,5 @@
 import { apiFetch } from "./api";
+import { pageQuery, type PageOpts } from "./paging";
 import type {
   ApproveResult,
   BloodRequest,
@@ -6,9 +7,9 @@ import type {
 } from "../types/request";
 import type { RequestMatch } from "../types/match";
 
-/** GET /requests — all blood requests for the caller's clinic. */
-export function listRequests(): Promise<BloodRequest[]> {
-  return apiFetch<BloodRequest[]>("/v1/requests");
+/** GET /requests — blood requests for the caller's clinic (paged). */
+export function listRequests(opts?: PageOpts): Promise<BloodRequest[]> {
+  return apiFetch<BloodRequest[]>(`/v1/requests${pageQuery(opts)}`);
 }
 
 /** GET /requests/{id} — one request the caller's clinic owns. */
