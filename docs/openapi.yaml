@@ -661,7 +661,7 @@ paths:
         - { $ref: "#/components/parameters/LimitParam" }
         - { $ref: "#/components/parameters/OffsetParam" }
       responses:
-        "200": { description: Donations, newest first }
+        "200": { description: "Donations, newest first" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -684,7 +684,7 @@ paths:
         - { $ref: "#/components/parameters/LimitParam" }
         - { $ref: "#/components/parameters/OffsetParam" }
       responses:
-        "200": { description: Donations, newest first }
+        "200": { description: "Donations, newest first" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -711,7 +711,7 @@ paths:
         - { $ref: "#/components/parameters/LimitParam" }
         - { $ref: "#/components/parameters/OffsetParam" }
       responses:
-        "200": { description: Donations, newest first }
+        "200": { description: "Donations, newest first" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
