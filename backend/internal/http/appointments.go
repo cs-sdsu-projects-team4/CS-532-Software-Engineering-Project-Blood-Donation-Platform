@@ -400,14 +400,11 @@ func (h *apiHandler) completeAppointment(ctx context.Context, appt store.Appoint
 		}
 		updated = u
 
-		// Record the donation on the donor's profile from the appointment date.
-		donationDate := pgtype.Date{Time: appt.ScheduledAt.Time, Valid: appt.ScheduledAt.Valid}
-		if !donationDate.Valid {
-			donationDate = pgtype.Date{Time: time.Now(), Valid: true}
-		}
+		// Record the donation as of now — the moment staff confirm it completed —
+		// which is the true donation time, not the originally scheduled slot (#2).
 		if e = q.SetDonorLastDonation(ctx, store.SetDonorLastDonationParams{
 			UserID:           appt.DonorUserID,
-			LastDonationDate: donationDate,
+			LastDonationDate: pgtype.Date{Time: time.Now(), Valid: true},
 		}); e != nil {
 			return e
 		}

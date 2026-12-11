@@ -266,14 +266,13 @@ func TestProfileUpdate(t *testing.T) {
 		resp.Body.Close()
 	})
 
-	t.Run("future last_donation_date allowed with no recorded date", func(t *testing.T) {
-		// With no authoritative donation on file, any date is accepted (incl. a
-		// forward one) — only backdating an existing record is blocked (#2).
+	t.Run("future last_donation_date rejected", func(t *testing.T) {
+		// A donation can't be dated to a day that hasn't arrived yet (#2).
 		future := time.Now().AddDate(0, 0, 3).Format("2006-01-02")
 		resp := e.do(t, http.MethodPatch, "/api/v1/donor/profile", tok,
 			updateProfileRequest{LastDonationDate: &future})
-		if resp.StatusCode != http.StatusOK {
-			t.Fatalf("got %d, want 200", resp.StatusCode)
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("got %d, want 400", resp.StatusCode)
 		}
 		resp.Body.Close()
 	})

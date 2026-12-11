@@ -35,8 +35,8 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
         })()
       : null,
   );
-  // A recorded donation date can only move forward, never earlier (#2); there's
-  // no upper bound, so a later date is allowed.
+  // A recorded donation date can only move forward, never earlier (#2); it also
+  // can't be a day that hasn't happened yet, so the picker is capped at today.
   const recordedDonation = profile.last_donation_date
     ? (() => {
         const [y, m, d] = profile.last_donation_date.split("-").map(Number);
@@ -144,6 +144,7 @@ function ProfileForm({ profile }: { profile: DonorProfile }) {
             value={lastDonation}
             onChange={setLastDonation}
             minDate={recordedDonation}
+            maxDate={new Date()}
           />
         </div>
       </div>
