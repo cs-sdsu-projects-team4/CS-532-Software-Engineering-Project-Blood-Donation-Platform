@@ -74,7 +74,7 @@ export function AuthScreen({ colors, onLogin, language }: { colors: ThemeColors;
   function link(title: string, action: () => void) {
     return <Pressable accessibilityRole="button" disabled={busy} onPress={action} style={styles.link}><Text style={[styles.text, { color: colors.primary, textAlign: 'center' }]}>{title}</Text></Pressable>;
   }
-  const subtitle = page === 'login' ? (language === 'ka' ? 'შედით დონორის ანგარიშში.' : 'Sign in to your donor account.') : t[page].subtitle;
+  const subtitle = page === 'login' ? (language === 'ka' ? 'შედით თქვენს ანგარიშში.' : 'Sign in to your account.') : t[page].subtitle;
   return <View style={styles.form}>
     <View style={styles.header}>
       {page !== 'forgot' && <View style={styles.brand} accessible={false}>

@@ -4,6 +4,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { CalendarDays, Heart, History, UserRound } from 'lucide-react-native';
 import { themes, type ThemeColors } from './theme';
 import { Button, Input } from './ui';
+import { BottomNavigation } from './BottomNavigation';
 import { type User } from './api';
 import { ScreeningScreen } from './ScreeningScreen';
 import * as api from './donor-api';
@@ -73,11 +74,13 @@ function Paging({ page, full, onPage }: { page: number; full: boolean; onPage: (
 export type DonorTab = 'matches' | 'appointments' | 'records' | 'profile';
 export function DonorNavigation({ colors, language, tab, onChange }: { colors: ThemeColors; language: 'en' | 'ka'; tab: DonorTab; onChange: (tab: DonorTab) => void }) {
   const t = language === 'ka' ? ka : en;
-  const tabs = [['matches', t.nav.myRequests, Heart], ['appointments', t.nav.appointments, CalendarDays], ['records', t.mobile.donations, History], ['profile', t.mobile.profile, UserRound]] as const;
-  return <View accessibilityRole="tablist" style={[styles.tabs, { borderColor: colors.border, backgroundColor: colors.card }]}>{tabs.map(([key, label, Icon]) => <Pressable key={key} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: tab === key }} onPress={() => onChange(key)} style={styles.tab}>
-    <View style={{ paddingHorizontal: 18, paddingVertical: 4, borderRadius: 16, backgroundColor: tab === key ? colors.accent : 'transparent' }}><Icon size={21} color={tab === key ? colors.primary : colors['muted-foreground']} /></View>
-    <Text style={{ color: tab === key ? colors.primary : colors['muted-foreground'], textAlign: 'center', fontSize: 10.5, fontWeight: tab === key ? '600' : '400' }}>{label}</Text>
-  </Pressable>)}</View>;
+  const items = [
+    { key: 'matches', label: t.nav.myRequests, icon: Heart },
+    { key: 'appointments', label: t.nav.appointments, icon: CalendarDays },
+    { key: 'records', label: t.mobile.donations, icon: History },
+    { key: 'profile', label: t.mobile.profile, icon: UserRound },
+  ] as const;
+  return <BottomNavigation colors={colors} items={items} selected={tab} onChange={onChange} />;
 }
 export function DonorWorkspace({ colors, language, user, onUser, locationRevision, tab, onSignOut }: { tab: DonorTab; onSignOut: () => void; locationRevision: number; colors: ThemeColors; language: 'en' | 'ka'; user: User; onUser: (u: User) => void }) {
   const [revision, setRevision] = useState(0);
@@ -257,5 +260,4 @@ function ProfileForm({ profile }: { profile: api.Profile }) {
 const styles = StyleSheet.create({
   stack: { gap: 17 }, row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }, wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: { borderWidth: 1, borderRadius: 9, padding: 14, gap: 12 }, outline: { borderWidth: 1, borderRadius: 6.375, minHeight: 44, paddingHorizontal: 12, paddingVertical: 10, justifyContent: 'center' },
-  tabs: { flexDirection: 'row', borderTopWidth: 1, paddingHorizontal: 8, paddingTop: 8, paddingBottom: 10 }, tab: { flex: 1, alignItems: 'center', justifyContent: 'flex-start', minHeight: 56, paddingHorizontal: 2, gap: 4 },
 });

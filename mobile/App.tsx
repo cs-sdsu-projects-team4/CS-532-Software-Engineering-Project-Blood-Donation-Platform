@@ -8,6 +8,7 @@ import { Button } from './src/ui';
 import { ScreeningScreen } from './src/ScreeningScreen';
 import { AuthScreen } from './src/AuthScreen';
 import { DonorWorkspace, DonorNavigation, type DonorTab } from './src/DonorWorkspace';
+import { StaffWorkspace, StaffNavigation, type StaffTab } from './src/StaffWorkspace';
 import { LocationNotice } from './src/location';
 import { StatusBar } from 'expo-status-bar';
 import { clearSession, currentUser, login, restoreTokens, setSessionExpiredHandler, type User } from './src/api';
@@ -26,6 +27,7 @@ export default function App() {
     { text: t.theme.system, onPress: () => setOverrideDark(null) },
     { text: t.common.cancel, style: 'cancel' },
   ]); }
+  const [staffTab, setStaffTab] = useState<StaffTab>('requests');
   const [tab, setTab] = useState<DonorTab>('matches');
   const scroll = React.useRef<ScrollView>(null);
   const [locationRevision, setLocationRevision] = useState(0);
@@ -38,7 +40,7 @@ export default function App() {
       try {
         if (await restoreTokens()) {
           const me = await currentUser();
-          if (me.role === 'donor') { if (active) setUser(me); }
+          if (['donor', 'clinic_employee', 'clinic_admin', 'system_admin'].includes(me.role)) { if (active) setUser(me); }
           else await clearSession();
         }
       } catch (e) {
@@ -47,9 +49,12 @@ export default function App() {
     })();
     return () => { active = false; };
   }, []);
-  async function signOut() { await clearSession(); setUser(null); setTab('matches'); }
-  const ready = !!user?.onboarding_complete;
-  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [tab]);
+  async function signOut() { await clearSession(); setUser(null); setTab('matches'); setStaffTab('requests'); }
+  const donor = user?.role === 'donor';
+  const ready = !!user && (!donor || user.onboarding_complete);
+  const visibleStaffTab = user?.role === 'system_admin' && !['clinics', 'activity', 'account'].includes(staffTab) ? 'clinics' : staffTab;
+  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }); }, [tab, staffTab]);
+  useEffect(() => { if (user?.role === 'system_admin') setStaffTab('clinics'); else if (user && user.role !== 'donor') setStaffTab('requests'); }, [user?.id, user?.role]);
   return <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
     <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: colors.muted, opacity: .4 }]} />
     <StatusBar style={dark ? 'light' : 'dark'} />
@@ -63,17 +68,17 @@ export default function App() {
         <Globe size={17} color={colors.foreground} /><Text style={{ color: colors.foreground, fontSize: 14.875 }}>{ready ? (language === 'en' ? 'EN' : 'KA') : language === 'en' ? 'English' : 'ქართული'}</Text>
       </Pressable>
     </View>
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView ref={scroll} contentContainerStyle={ready ? styles.donorContent : styles.content} keyboardShouldPersistTaps="handled">
         <View style={ready ? styles.donorBody : [styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           {loading ? <ActivityIndicator color={colors.primary} /> : user ? <>
-            <LocationNotice key={user.id} userId={user.id} colors={colors} language={language} onUpdated={() => setLocationRevision(v => v + 1)} />
-            {!user.onboarding_complete ? <><ScreeningScreen colors={colors} language={language} user={user} onComplete={setUser} /><Button title={t.common.signOut} colors={colors} onPress={signOut} /></> : <DonorWorkspace tab={tab} onSignOut={signOut} locationRevision={locationRevision} colors={colors} language={language} user={user} onUser={setUser} />}
+            {donor && <LocationNotice key={user.id} userId={user.id} colors={colors} language={language} onUpdated={() => setLocationRevision(v => v + 1)} />}
+            {donor && !user.onboarding_complete ? <><ScreeningScreen colors={colors} language={language} user={user} onComplete={setUser} /><Button title={t.common.signOut} colors={colors} onPress={signOut} /></> : donor ? <DonorWorkspace tab={tab} onSignOut={signOut} locationRevision={locationRevision} colors={colors} language={language} user={user} onUser={setUser} /> : <StaffWorkspace tab={visibleStaffTab} colors={colors} language={language} user={user} onUser={setUser} onSignOut={signOut} revision={locationRevision} />}
           </> : <AuthScreen colors={colors} onLogin={setUser} language={language} />}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
-    {ready && <DonorNavigation colors={colors} language={language} tab={tab} onChange={setTab} />}
+    {ready && (donor ? <DonorNavigation colors={colors} language={language} tab={tab} onChange={setTab} /> : <StaffNavigation colors={colors} language={language} system={user?.role === 'system_admin'} tab={visibleStaffTab} onChange={setStaffTab} />)}
   </SafeAreaView>;
 }
 const styles = StyleSheet.create({
