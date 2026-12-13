@@ -3,6 +3,8 @@ package http
 import (
 	"net/http"
 	"testing"
+
+	"github.com/blood-donation/backend/internal/store"
 )
 
 // FR-05/06: only clinic staff may create requests, and only a clinic_admin may
@@ -148,6 +150,36 @@ func TestRequestCancelFulfillTransitions(t *testing.T) {
 		}
 		resp.Body.Close()
 	})
+}
+
+// Cancelling a request cancels any still-scheduled appointment booked for it, so
+// a donor isn't left holding a booking for a dead request.
+func TestCancelRequestCancelsAppointments(t *testing.T) {
+	e := newTestEnv(t)
+	defer e.close()
+	tok := e.employeeToken(t)
+
+	resp := e.do(t, http.MethodPost, "/api/v1/requests", tok,
+		map[string]any{"blood_type": "O+", "units_needed": 1})
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create: got %d", resp.StatusCode)
+	}
+	resp.Body.Close()
+	// A donor's scheduled appointment for that request (id 1), at the staff clinic.
+	e.fake.appointments[50] = store.Appointment{
+		ID: 50, RequestID: 1, DonorUserID: 1, ClinicID: 100,
+		Status: store.AppointmentStatusScheduled,
+	}
+
+	resp = e.do(t, http.MethodPost, "/api/v1/requests/1/cancel", tok, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("cancel: got %d, want 200", resp.StatusCode)
+	}
+	resp.Body.Close()
+
+	if e.fake.appointments[50].Status != store.AppointmentStatusCancelled {
+		t.Fatalf("appointment status = %q, want cancelled", e.fake.appointments[50].Status)
+	}
 }
 
 func TestRespondToMatchValidation(t *testing.T) {

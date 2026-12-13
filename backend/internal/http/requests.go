@@ -364,9 +364,23 @@ func (h *apiHandler) transitionRequest(w http.ResponseWriter, r *http.Request, t
 			"request cannot change to "+string(to)+" from its current state ("+string(row.Status)+")")
 		return
 	}
-	updated, err := h.queries.SetBloodRequestStatus(r.Context(), store.SetBloodRequestStatusParams{
-		Status: to,
-		ID:     reqID,
+	var updated store.SetBloodRequestStatusRow
+	err := h.inTx(r.Context(), func(q store.Querier) error {
+		u, e := q.SetBloodRequestStatus(r.Context(), store.SetBloodRequestStatusParams{
+			Status: to,
+			ID:     reqID,
+		})
+		if e != nil {
+			return e
+		}
+		updated = u
+		// Cancelling a request also cancels any still-scheduled appointments for
+		// it, so a donor isn't left holding a booking for a dead request (the slot
+		// frees too). Fulfil/other transitions don't touch appointments.
+		if to == store.RequestStatusCancelled {
+			return q.CancelScheduledAppointmentsForRequest(r.Context(), reqID)
+		}
+		return nil
 	})
 	if err != nil {
 		h.serverError(w, "set request status", err)

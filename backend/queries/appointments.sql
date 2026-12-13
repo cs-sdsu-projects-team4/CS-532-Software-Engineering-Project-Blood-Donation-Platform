@@ -57,6 +57,14 @@ SET status = 'completed', completed_at = now(), updated_at = now()
 WHERE id = @id
 RETURNING id, request_id, donor_user_id, clinic_id, scheduled_at, status, created_at, updated_at, slot_id, completed_at;
 
+-- name: CancelScheduledAppointmentsForRequest :exec
+-- Cancels every still-scheduled appointment for a request. Used when a clinic
+-- cancels the request, so donors aren't left with a booking for a dead request;
+-- cancelling frees the slot (it leaves the status='scheduled' partial index).
+UPDATE appointments
+SET status = 'cancelled', updated_at = now()
+WHERE request_id = @request_id AND status = 'scheduled';
+
 -- name: DonorHasScheduledAppointment :one
 -- A donor may hold at most one upcoming appointment at a time (FR-11 / rule:
 -- one active booking). Cancelled/completed/no_show don't count.

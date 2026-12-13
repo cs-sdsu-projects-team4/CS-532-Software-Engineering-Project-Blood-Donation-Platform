@@ -317,6 +317,16 @@ func (f *fakeStore) SetAppointmentStatus(_ context.Context, arg store.SetAppoint
 	return a, nil
 }
 
+func (f *fakeStore) CancelScheduledAppointmentsForRequest(_ context.Context, requestID int64) error {
+	for id, a := range f.appointments {
+		if a.RequestID == requestID && a.Status == store.AppointmentStatusScheduled {
+			a.Status = store.AppointmentStatusCancelled
+			f.appointments[id] = a
+		}
+	}
+	return nil
+}
+
 func (f *fakeStore) MarkAppointmentCompleted(_ context.Context, id int64) (store.Appointment, error) {
 	a, ok := f.appointments[id]
 	if !ok {

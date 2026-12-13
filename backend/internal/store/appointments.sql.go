@@ -11,6 +11,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cancelScheduledAppointmentsForRequest = `-- name: CancelScheduledAppointmentsForRequest :exec
+UPDATE appointments
+SET status = 'cancelled', updated_at = now()
+WHERE request_id = $1 AND status = 'scheduled'
+`
+
+// Cancels every still-scheduled appointment for a request. Used when a clinic
+// cancels the request, so donors aren't left with a booking for a dead request;
+// cancelling frees the slot (it leaves the status='scheduled' partial index).
+func (q *Queries) CancelScheduledAppointmentsForRequest(ctx context.Context, requestID int64) error {
+	_, err := q.db.Exec(ctx, cancelScheduledAppointmentsForRequest, requestID)
+	return err
+}
+
 const createAppointment = `-- name: CreateAppointment :one
 
 INSERT INTO appointments (request_id, donor_user_id, clinic_id, scheduled_at, slot_id)
