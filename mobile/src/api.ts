@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 
-export type User = { id: number; email: string; role: string; full_name: string; onboarding_complete: boolean };
-type Tokens = { access_token: string; refresh_token: string; token_type: string; expires_in: number };
+export type User = { id: number; email: string; role: string; full_name: string; phone?: string | null; onboarding_complete: boolean };
+export type Tokens = { access_token: string; refresh_token: string; token_type: string; expires_in: number };
 type LoginResult = { user: User; tokens: Tokens };
 const key = 'donor-session';
 export const base = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
@@ -80,3 +80,12 @@ export type RegisterInput = { email: string; password: string; full_name: string
 export const registerDonor = (input: RegisterInput) => request<{ user: User; verification_required: boolean }>('/auth/register', { method: 'POST', body: input, auth: false });
 export const resendVerification = (email: string) => request<void>('/auth/resend-verification', { method: 'POST', body: { email }, auth: false });
 export const forgotPassword = (email: string) => request<void>('/auth/forgot-password', { method: 'POST', body: { email }, auth: false });
+
+export async function loginWithTokens(next: Tokens): Promise<User> {
+  await saveTokens(next);
+  try {
+    const user = await currentUser();
+    if (user.role !== 'donor') throw new Error('This app is for donors. Please use the web dashboard for your account.');
+    return user;
+  } catch (error) { await clearSession(); throw error; }
+}

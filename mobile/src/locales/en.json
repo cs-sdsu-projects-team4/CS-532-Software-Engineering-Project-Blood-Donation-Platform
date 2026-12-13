@@ -62,5 +62,149 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "screening": {
+    "title": "Preliminary screening",
+    "subtitle": "A few quick questions to finish setting up your account. This is general guidance only — the clinic makes the final decision in person.",
+    "phone": "Phone number",
+    "bloodType": "Your blood type",
+    "bloodUnknown": "I don't know",
+    "pickBlood": "Select…",
+    "yes": "Yes",
+    "no": "No",
+    "submit": "Submit answers",
+    "submitting": "Submitting…",
+    "continue": "Continue to dashboard",
+    "disclaimer": "Your answers are self-reported and non-diagnostic. The clinic verifies eligibility in person."
+  },
+  "oauth": {
+    "google": "Continue with Google",
+    "or": "or",
+    "signingIn": "Signing you in…",
+    "failed": "Sign-in failed. Please try again.",
+    "error": "Google sign-in didn't complete. Please try again."
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "requests": "Requests",
+    "appointments": "Appointments",
+    "availability": "Availability",
+    "clinics": "Clinics",
+    "activity": "Activity",
+    "menu": "Menu",
+    "myRequests": "Requests",
+    "myAppointments": "My appointments",
+    "myProfile": "My profile",
+    "records": "My donations",
+    "clinicRecords": "Records",
+    "settings": "Settings"
+  },
+  "donorMatches": {
+    "title": "Requests for you",
+    "subtitle": "Clinics near you that need your blood type. Pick a time to book — that reserves your spot.",
+    "empty": "No requests right now. We'll notify you when a nearby clinic needs your blood type.",
+    "needs": "Needs {{type}} ({{urgency}})",
+    "neededBy": "Needed by",
+    "accept": "Accept",
+    "decline": "Decline",
+    "book": "Book appointment",
+    "bookTitle": "Choose an appointment time",
+    "slot": "Appointment time",
+    "pickSlot": "Select a time…",
+    "noSlots": "This clinic hasn't published any open times yet. Check back soon.",
+    "openTitle": "Open requests near you",
+    "openSubtitle": "Approved requests you're eligible for. Accept to book a time.",
+    "openEmpty": "No open requests match your blood type and location right now.",
+    "openHours": "Open hours",
+    "booked": "Booked",
+    "cancelBooking": "Cancel booking",
+    "cancelTitle": "Cancel this appointment?",
+    "cancelBody": "The time will be freed and the request will look for another donor.",
+    "notEligibleBooking": "You already have a booked appointment — cancel it before booking another.",
+    "notEligibleCooldown": "You've donated recently. You can book again once the waiting period has passed.",
+    "clinicComment": "Clinic comment"
+  },
+  "donorProfile": {
+    "title": "My profile",
+    "heading": "Donor details",
+    "available": "I'm available to donate",
+    "bloodType": "Blood type",
+    "radius": "Travel radius (meters)",
+    "lastDonation": "Last donation date",
+    "save": "Save profile",
+    "saving": "Saving…",
+    "saved": "Profile saved.",
+    "updateScreening": "Update screening"
+  },
+  "donorAppointments": {
+    "title": "My appointments",
+    "empty": "You have no appointments booked.",
+    "cancel": "Cancel",
+    "cancelTitle": "Cancel this appointment?",
+    "cancelBody": "The slot will be freed for other donors.",
+    "viewDetail": "View appointment on {{time}}",
+    "col": {
+      "scheduled": "Scheduled",
+      "status": "Status",
+      "actions": "Actions"
+    }
+  },
+  "appointmentStatus": {
+    "scheduled": "Scheduled",
+    "completed": "Completed",
+    "cancelled": "Cancelled",
+    "no_show": "No show"
+  },
+  "matchStatus": {
+    "notified": "Notified",
+    "accepted": "Accepted",
+    "declined": "Declined",
+    "expired": "Expired"
+  },
+  "urgency": {
+    "routine": "Routine",
+    "urgent": "Urgent",
+    "critical": "Critical"
+  },
+  "mobile": {
+    "refresh": "Refresh",
+    "previous": "Previous",
+    "next": "Next",
+    "details": "View details",
+    "recordsEmpty": "No donations recorded yet.",
+    "scheduled": "Appointment time",
+    "completed": "Donation time",
+    "clinicMap": "Open clinic map",
+    "chooseDate": "Choose date",
+    "chooseTime": "Choose time",
+    "invalidTime": "Choose a future time before the request deadline, within the clinic’s open hours.",
+    "saved": "Saved.",
+    "invalidProfile": "Enter a positive travel radius and a valid donation date between your recorded date and today.",
+    "dateFormat": "YYYY-MM-DD",
+    "profileHint": "Your location is private and is never displayed.",
+    "done": "Done",
+    "bookingSuccess": "Appointment booked.",
+    "request": "Request",
+    "unavailable": "No appointment times are available.",
+    "days": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ],
+    "donations": "Donations",
+    "profile": "Profile",
+    "appName": "Blood Donation"
+  },
+  "location": {
+    "denied": "Location is off. Nearby matching uses your private location. You can enable location for this app in Settings.",
+    "failed": "Your location could not be updated. Nearby matches may be out of date.",
+    "settings": "Open settings",
+    "settingsError": "Could not open settings. Open your phone settings to manage location permission.",
+    "retry": "Try location again",
+    "dismiss": "Dismiss"
   }
 }

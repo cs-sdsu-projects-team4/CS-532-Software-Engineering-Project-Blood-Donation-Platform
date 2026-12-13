@@ -6,10 +6,24 @@
     "orientation": "portrait",
     "scheme": "blooddonation",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "org.blooddonation.donor"
+    },
     "android": {
       "package": "org.blooddonation.donor",
       "usesCleartextTraffic": true
     },
-    "plugins": ["expo-secure-store"]
+    "plugins": [
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-dev-client",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Blood Donation to use your location to find nearby clinics. Your location stays private and is never displayed."
+        }
+      ]
+    ]
   }
 }
