@@ -3,6 +3,9 @@ import * as SecureStore from 'expo-secure-store';
 export type User = { id: number; email: string; role: string; full_name: string; phone?: string | null; onboarding_complete: boolean };
 export type Tokens = { access_token: string; refresh_token: string; token_type: string; expires_in: number };
 type LoginResult = { user: User; tokens: Tokens };
+export function ensureSupportedRole(role: string) {
+  if (!['donor', 'clinic_employee', 'clinic_admin', 'system_admin'].includes(role)) throw new Error('Unsupported account role.');
+}
 const key = 'donor-session';
 export const base = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 let tokens: Tokens | null = null;
@@ -67,7 +70,7 @@ export async function request<T>(path: string, options: { method?: string; body?
 }
 export async function login(email: string, password: string): Promise<User> {
   const result = await request<LoginResult>('/auth/login', { method: 'POST', body: { email, password }, auth: false });
-  if (result.user.role !== 'donor') throw new Error('This app is for donors. Please use the web dashboard for your account.');
+  ensureSupportedRole(result.user.role);
   await saveTokens(result.tokens);
   return result.user;
 }
@@ -85,7 +88,7 @@ export async function loginWithTokens(next: Tokens): Promise<User> {
   await saveTokens(next);
   try {
     const user = await currentUser();
-    if (user.role !== 'donor') throw new Error('This app is for donors. Please use the web dashboard for your account.');
+    ensureSupportedRole(user.role);
     return user;
   } catch (error) { await clearSession(); throw error; }
 }

@@ -18,9 +18,9 @@ Run `npm run test:api` for mocked authentication/session checks. These do not re
 
 ## Google login
 
-Google login uses the existing Go `/auth/oauth/google/login` and callback handlers. No Google client secret is bundled in the app. The system browser performs authentication and returns the backend token fragment through `blooddonation:///oauth/callback`. The app validates this return address, checks the donor role with `/auth/me`, and stores the session in SecureStore. Google-created users still complete screening.
+Google login uses the existing Go `/auth/oauth/google/login` and callback handlers. No Google client secret is bundled in the app. The system browser performs authentication and returns the backend token fragment through `blooddonation:///oauth/callback`. The app validates this return address, checks the account role with `/auth/me`, and stores the session in SecureStore. Google-created users still complete screening.
 
-Use an installed development build (`npm run android`, or `npm run ios` on a Mac with Xcode), not Expo Go. The scheme and native browser dependencies require building/installing the app at least once. iOS authentication return behavior still needs device verification. `npm run test:google` validates callback parsing; `npm run test:api` covers session storage and donor-only gating.
+Use an installed development build (`npm run android`, or `npm run ios` on a Mac with Xcode), not Expo Go. The scheme and native browser dependencies require building/installing the app at least once. iOS authentication return behavior still needs device verification. `npm run test:google` validates callback parsing; `npm run test:api` covers session storage and role handling.
 
 Local USB testing preserves the registered Google callback `http://localhost:8090/api/v1/auth/oauth/google/callback`. A separate instance of the unchanged API runs on laptop port 8091 with `APP_BASE_URL=blooddonation://`, the same database and JWT settings, and the same Google callback configuration. Forward phone port 8090 to laptop port 8091 with `adb reverse tcp:8090 tcp:8091`. `EXPO_PUBLIC_GOOGLE_LOGIN_URL` is `http://localhost:8090/api/v1/auth/oauth/google/login`; the regular API URL can continue pointing at the laptop's LAN address. The separate API instance keeps desktop web OAuth redirects unchanged. Its Compose override is local workspace configuration outside this repository.
 
@@ -33,3 +33,11 @@ This USB setup is for development. Production requires a phone-reachable HTTPS c
 The shared React Native screens use the existing donor REST endpoints. Requests, appointments and records use pages of 10; booking availability uses the existing slots/recurring/anytime response. Booking is the acceptance action. UI hints disable additional booking for an active appointment or the project’s 56-day waiting period; the server validates eligibility and clinic hours. Date/time selection uses the native Android/iOS picker and sends RFC3339 timestamps. Clinic map links show only clinic coordinates. Donor coordinates are sent privately to the location endpoint and are never rendered.
 
 Run `npm run test:donor` for booking bounds, waiting-period boundaries, request routing and active-appointment pagination checks. These checks use simulated responses and do not replace testing bookings against real clinic requests. iOS runtime behavior, populated appointment/record screens and real push delivery have not been verified.
+
+## Staff and administrator accounts
+
+Clinic employees and clinic admins can sign in to manage their clinic’s requests, appointments, availability and records. Clinic admins can approve requests. System admins can manage clinics and staff and view the activity log. Role permissions are enforced by the API. Clinic coordinates can be entered on the clinic form; map-based coordinate selection is not yet available in the mobile client.
+
+## iOS development
+
+The screens, secure storage, location permission and native date/time picker are shared across Android and iOS. For an iOS build, use a Mac with Xcode and an appropriately configured Apple development team and bundle identifier, then run `npm install` and `npm run ios`. Use a phone-accessible HTTPS API URL. The USB localhost forwarding setup described above is Android-specific; it does not connect an iPhone to the local API. iOS builds, safe-area layout, permissions, account flows and Google browser return must be verified on an iPhone or simulator before release. Hosted Google login needs a backend callback configuration that returns to the mobile scheme; coordinate that separately.

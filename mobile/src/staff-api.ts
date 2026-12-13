@@ -1,0 +1,17 @@
+import { request } from './api';
+export type BloodRequest = { id: number; blood_type: string; units_needed: number; urgency: string; status: string; radius_m: number; needed_by: string | null; notes: string | null; latitude: number | null; longitude: number | null };
+export type Clinic = { id: number; name: string; contact_email: string | null; contact_phone: string | null; address: string | null; latitude: number | null; longitude: number | null };
+export type Member = { id: number; user_id: number; role: string; full_name: string; email: string };
+export type Appointment = { id: number; request_id: number; scheduled_at: string; status: string };
+export type Slot = { id: number; starts_at: string; booked: boolean };
+export type Hour = { weekday: number; opens_minute: number; closes_minute: number };
+export type Availability = { mode: 'slots' | 'recurring' | 'anytime'; hours: Hour[] };
+export type Donation = { id: number; donor_user_id: number; donor_name: string; donor_blood_type: string | null; scheduled_at: string; completed_at: string | null };
+export type Match = { id: number; full_name: string; email: string; phone: string | null; status: string; distance_m: number | null };
+export type Activity = { id: number; action: string; entity_type: string | null; entity_id: number | null; created_at: string };
+export const list = <T>(path: string, page = 0) => request<T[]>(`${path}?limit=10&offset=${page * 10}`);
+export const get = <T>(path: string) => request<T>(path);
+export const post = <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', ...(body === undefined ? {} : { body }) });
+export const patch = <T>(path: string, body: unknown) => request<T>(path, { method: 'PATCH', body });
+export const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT', body });
+export const remove = (path: string) => request<void>(path, { method: 'DELETE' });
