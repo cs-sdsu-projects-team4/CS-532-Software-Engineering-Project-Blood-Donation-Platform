@@ -13,20 +13,33 @@ import (
 	"github.com/blood-donation/backend/internal/email"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // NewRouter wires middleware and routes and returns an http.Handler. tokens
 // issues/verifies the JWTs used by the auth middleware and the auth endpoints.
-func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager, mailer email.Mailer, appBaseURL, googleClientID, googleClientSecret, googleRedirectURL string) http.Handler {
+func NewRouter(logger *slog.Logger, db *pgxpool.Pool, tokens *auth.TokenManager, mailer email.Mailer, appBaseURL, googleClientID, googleClientSecret, googleRedirectURL string, corsOrigins []string) http.Handler {
 	r := chi.NewRouter()
 
 	// Middleware runs on every request, in order.
-	r.Use(middleware.RequestID)                 // tag each request with an id
-	r.Use(middleware.RealIP)                    // trust proxy headers for client IP
-	r.Use(middleware.Logger)                    // log method, path, status, duration
-	r.Use(middleware.Recoverer)                 // turn panics into 500s, don't crash
-	r.Use(secureHeaders)                        // conservative security response headers
+	r.Use(middleware.RequestID) // tag each request with an id
+	r.Use(middleware.RealIP)    // trust proxy headers for client IP
+	r.Use(middleware.Logger)    // log method, path, status, duration
+	r.Use(middleware.Recoverer) // turn panics into 500s, don't crash
+	r.Use(secureHeaders)        // conservative security response headers
+	// Allow configured browser origins to call the API cross-origin (e.g. the web
+	// app on a different host). No origins configured = no CORS headers, which is
+	// correct for local dev where the Vite proxy makes requests same-origin.
+	if len(corsOrigins) > 0 {
+		r.Use(cors.Handler(cors.Options{
+			AllowedOrigins:   corsOrigins,
+			AllowedMethods:   []string{"GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"},
+			AllowedHeaders:   []string{"Authorization", "Content-Type"},
+			AllowCredentials: false, // auth is a Bearer token, not cookies
+			MaxAge:           300,
+		}))
+	}
 	r.Use(middleware.Timeout(30 * time.Second)) // cap request duration
 
 	h := &healthHandler{db: db}
