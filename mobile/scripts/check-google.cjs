@@ -1,0 +1,15 @@
+const { readFileSync } = require('node:fs');
+const { strict: assert } = require('node:assert');
+const vm = require('node:vm');
+const ts = require('typescript');
+const result = {};
+vm.runInNewContext(ts.transpileModule(readFileSync(`${__dirname}/../src/google-callback.ts`, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: result, URL, URLSearchParams });
+const { parseGoogleCallback: parse, googleCallback, mobileAppBaseURL } = result;
+assert.equal(mobileAppBaseURL + '/oauth/callback', googleCallback);
+const fragment = '#access_token=test-access&refresh_token=test-refresh&token_type=Bearer&expires_in=900';
+assert.equal(parse(googleCallback + fragment).access_token, 'test-access');
+for (const wrong of ['https://example.test/oauth/callback', 'otherapp:///oauth/callback', 'blooddonation://foreign/oauth/callback', 'blooddonation:///other', googleCallback + '?access_token=secret', googleCallback]) assert.throws(() => parse(wrong + (wrong === googleCallback ? '' : fragment)));
+assert.throws(() => parse('blooddonation:///login?oauth_error=state'), /Google sign-in failed/);
+assert.throws(() => parse(googleCallback + fragment.replace('expires_in=900', 'expires_in=NaN')), /valid session/);
+assert.throws(() => parse(googleCallback + fragment.replace('token_type=Bearer', 'token_type=Other')), /valid session/);
+console.log('Passed Google callback routing, backend return URL compatibility, missing/invalid tokens, error returns, and foreign-link rejection.');

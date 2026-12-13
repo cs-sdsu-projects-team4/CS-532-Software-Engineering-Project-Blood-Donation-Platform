@@ -10,7 +10,7 @@ const exportsObject = {};
 vm.runInNewContext(source, {
   exports: exportsObject, process: { env: { EXPO_PUBLIC_API_BASE_URL: 'https://example.test/api' } },
   require: () => ({ getItemAsync: async key => storage.get(key), setItemAsync: async (key, value) => storage.set(key, value), deleteItemAsync: async key => storage.delete(key) }),
-  AbortController, setTimeout, clearTimeout,
+  AbortController, setTimeout, clearTimeout, URL, URLSearchParams,
   fetch: async (url, options) => { requests.push({ url, ...options }); return handler(url, options); },
 });
 const api = exportsObject;
@@ -46,5 +46,12 @@ const tokens = { access_token: 'access', refresh_token: 'refresh' };
   assert.equal(expired, true);
   handler = () => { throw new Error('Network failure'); };
   await assert.rejects(api.forgotPassword('a'), /Could not reach the server/);
+  handler = () => reply({ role: 'donor' });
+  await api.loginWithTokens({ ...tokens, token_type: 'Bearer', expires_in: 900 });
+  assert.equal(storage.size, 1);
+  await api.clearSession();
+  handler = () => reply({ role: 'system_admin' });
+  await assert.rejects(api.loginWithTokens(tokens), /for donors/);
+  assert.equal(storage.size, 0, 'reject and clear non-donor Google sessions');
   console.log('Passed: registration, donor-only login, verification errors, secure storage, concurrent refresh, expired session, and network errors.');
 })().catch(e => { console.error(e); process.exitCode = 1; });
