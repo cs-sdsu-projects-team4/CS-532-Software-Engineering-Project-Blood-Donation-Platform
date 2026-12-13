@@ -1,7 +1,7 @@
 # Blood Donation Coordination App
 
 A platform that helps clinics reach compatible blood donors faster during shortages. Donors use a
-cross-platform mobile app; clinic and administrative staff use a web dashboard. Both clients share a
+React Native mobile app; clinic and administrative staff use a web dashboard. Both clients share a
 single Go REST API backed by PostgreSQL + PostGIS.
 
 > **Course:** CS 532 Software Engineering · Fall 2026
@@ -18,26 +18,29 @@ remain the responsibility of the clinic and happen in person, outside the app.
 2. A clinic administrator reviews and approves it before any donor is notified.
 3. The backend matches potentially compatible donors by blood compatibility, screening state,
    availability, recent donation history, and distance.
-4. Matched donors are notified and can view the request.
-5. A donor accepts or declines; an accepting donor selects an appointment slot.
-6. Clinic staff verify identity, repeat required screening/testing, and make the final decision.
+4. Matched donors are notified (email now; mobile push planned) and can view the request.
+5. A donor declines, or books an appointment — booking reserves the spot in one step and can be
+   cancelled later to free it.
+6. Clinic staff verify identity, repeat required screening/testing, record the donation, and make
+   the final decision. Completed donations appear in both the donor's and the clinic's records.
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Web frontend | React + Vite + Tailwind CSS |
-| Mobile frontend | Flutter + Dart |
+| Web frontend | React + Vite + Tailwind CSS + shadcn/ui |
+| Mobile frontend | React Native (Expo) + TypeScript |
 | Backend | Go + Chi (REST/JSON over HTTPS) |
 | Database | PostgreSQL + PostGIS |
 | Database access | pgx + sqlc |
 | Migrations | Goose |
 | Auth | JWT access/refresh tokens + Argon2id |
-| Notifications | Firebase Cloud Messaging |
+| Notifications | Email (Brevo SMTP); Firebase Cloud Messaging for mobile push |
+| Internationalization | English + Georgian (react-i18next on web) |
 | Containers | Docker + Docker Compose |
 | Web server | Nginx (HTTPS, static web, reverse proxy) |
-| CI/CD | GitHub Actions + GitHub Container Registry |
-| Hosting | AWS EC2 |
+| CI/CD | GitHub Actions |
+| Hosting | Render (free tier) — *planned* |
 
 ## Repository structure
 
@@ -58,7 +61,7 @@ remain the responsibility of the clinic and happen in person, outside the app.
 │   ├── queries/             # SQL source for sqlc
 │   └── sqlc.yaml
 ├── web/                     # React web dashboard (clinic / admin)
-├── mobile/                  # Flutter mobile app (donors)
+├── mobile/                  # React Native (Expo) mobile app (donors)
 ├── deploy/                  # docker-compose, nginx config, env example
 ├── docs/                    # API contract and design notes
 └── .github/workflows/       # CI and deployment pipelines
@@ -66,7 +69,8 @@ remain the responsibility of the clinic and happen in person, outside the app.
 
 ## Getting started
 
-> Prerequisites: Go, Docker + Docker Compose, Node.js, and the Flutter SDK.
+> Prerequisites: Go, Docker + Docker Compose, Node.js, and (for the mobile app) the Expo
+> tooling (run via `npx`, plus Expo Go or a custom dev build on a device/emulator).
 
 ```bash
 # 1. Copy the environment template and fill in local values (never commit real secrets)
@@ -83,9 +87,14 @@ go test ./...           # run tests
 # 4. Web development
 cd web && npm install && npm run dev
 
-# 5. Mobile development
-cd mobile && flutter run
+# 5. Mobile development (React Native / Expo)
+cd mobile && npm install
+cp .env.example .env      # set the API base URL to your machine's LAN IP, e.g. http://192.168.x.x:8090/api
+npm start                 # open in Expo Go (or a custom dev build) on a device/emulator
 ```
+
+> The mobile app talks to the backend over the network, so point it at your computer's LAN IP
+> (not `localhost`) and make sure the API is reachable from the device on port `8090`.
 
 ## Development process
 
