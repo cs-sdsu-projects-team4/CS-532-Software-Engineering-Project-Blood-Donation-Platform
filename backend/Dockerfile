@@ -10,8 +10,10 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 
-# The migration CLI (used by the entrypoint when RUN_MIGRATIONS=true).
-RUN go install github.com/pressly/goose/v3/cmd/goose@latest
+# The migration CLI (used by the entrypoint when RUN_MIGRATIONS=true). Pinned to
+# a version that builds on this Go toolchain — newer goose releases require a Go
+# version beyond the builder image, so do NOT use @latest here.
+RUN go install github.com/pressly/goose/v3/cmd/goose@v3.24.1
 
 # Copy the rest of the source and build. CGO disabled -> a fully static binary.
 COPY . .
