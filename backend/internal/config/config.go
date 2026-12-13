@@ -8,6 +8,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -35,6 +36,12 @@ type Config struct {
 	// Public base URL of the web app, used to build links in emails
 	// (verification, password reset, "review the request").
 	AppBaseURL string
+
+	// Browser origins allowed to call the API cross-origin (comma-separated in
+	// CORS_ALLOWED_ORIGINS). Needed when the web app is served from a different
+	// origin than the API (e.g. the two Render services). Empty = no CORS headers,
+	// which is correct for local dev where the Vite proxy makes it same-origin.
+	CORSAllowedOrigins []string
 
 	// Transactional email (Brevo SMTP in production). When unset, the app uses a
 	// log-only mailer so it runs without credentials.
@@ -68,6 +75,8 @@ func Load() (Config, error) {
 		BootstrapAdminPassword: os.Getenv("BOOTSTRAP_ADMIN_PASSWORD"),
 
 		AppBaseURL: getEnv("APP_BASE_URL", "http://localhost:5173"),
+
+		CORSAllowedOrigins: splitAndTrim(os.Getenv("CORS_ALLOWED_ORIGINS")),
 
 		SMTPHost:      os.Getenv("SMTP_HOST"),
 		SMTPPort:      getEnv("SMTP_PORT", "587"),
@@ -108,4 +117,20 @@ func getEnv(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+// splitAndTrim splits a comma-separated list into trimmed, non-empty values.
+// Returns nil for an empty string so callers can treat "unset" as "no entries".
+func splitAndTrim(csv string) []string {
+	if strings.TrimSpace(csv) == "" {
+		return nil
+	}
+	parts := strings.Split(csv, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if t := strings.TrimSpace(p); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
 }

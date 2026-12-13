@@ -71,7 +71,8 @@ func main() {
 	}, logger)
 
 	router := apihttp.NewRouter(logger, db, tokens, mailer, cfg.AppBaseURL,
-		cfg.GoogleOAuthClientID, cfg.GoogleOAuthClientSecret, cfg.GoogleOAuthRedirectURL)
+		cfg.GoogleOAuthClientID, cfg.GoogleOAuthClientSecret, cfg.GoogleOAuthRedirectURL,
+		cfg.CORSAllowedOrigins)
 
 	srv := &http.Server{
 		Addr:         cfg.HTTPAddr,

@@ -1,0 +1,87 @@
+# Render Blueprint — deploys the whole stack on the free tier:
+#   - a PostgreSQL + PostGIS database
+#   - the Go API (Docker; runs migrations on boot, binds Render's $PORT)
+#   - the React web app (static site)
+#
+# First deploy: Render Dashboard → New → Blueprint → pick this repo.
+# IMPORTANT (one-time): Render assigns each service a real URL that may differ
+# from the predicted values below (it can append a suffix if the name is taken).
+# After the first deploy, open each service and confirm its URL, then fix these
+# three env vars if needed and redeploy:
+#   web  → VITE_API_BASE_URL   = https://<api-url>/api
+#   api  → CORS_ALLOWED_ORIGINS = https://<web-url>
+#   api  → APP_BASE_URL         = https://<web-url>
+# See docs/deploy-render.md for the full walkthrough.
+
+databases:
+  - name: blood-donation-db
+    databaseName: blooddb
+    user: blood
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"   # PostGIS enabled by migration 0001 (CREATE EXTENSION)
+
+services:
+  # ---- Go API (Docker) ----------------------------------------------------
+  - type: web
+    name: blood-donation-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: RUN_MIGRATIONS          # entrypoint applies Goose migrations on boot
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: blood-donation-db
+          property: connectionString
+      - key: JWT_SECRET              # Render generates a strong random value
+        generateValue: true
+      # Cross-origin + email-link URLs. Predicted values — verify/fix after the
+      # first deploy (see the note at the top of this file).
+      - key: APP_BASE_URL
+        value: https://blood-donation-web.onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://blood-donation-web.onrender.com
+      # Transactional email (Brevo). Set these in the dashboard to send real mail;
+      # leave blank to fall back to a log-only mailer.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM_ADDRESS
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: Blood Donation
+      # First-run system_admin bootstrap. Set BOTH in the dashboard on first deploy.
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        sync: false
+
+  # ---- React web (static site) -------------------------------------------
+  - type: web
+    name: blood-donation-web
+    runtime: static
+    buildCommand: cd web && npm ci && npm run build
+    staticPublishPath: web/dist
+    autoDeploy: true
+    envVars:
+      # Full API base URL (absolute, cross-origin). Predicted — verify/fix after
+      # the first deploy. Must end in /api.
+      - key: VITE_API_BASE_URL
+        value: https://blood-donation-api.onrender.com/api
+    routes:
+      - type: rewrite        # SPA fallback: serve index.html for client routes
+        source: /*
+        destination: /index.html
