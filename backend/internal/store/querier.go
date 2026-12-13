@@ -15,6 +15,10 @@ type Querier interface {
 	// The approval gate (FR-06). The status guard makes this idempotent and safe:
 	// only a still-pending request transitions, and matching may run only afterward.
 	ApproveBloodRequest(ctx context.Context, arg ApproveBloodRequestParams) (ApproveBloodRequestRow, error)
+	// Cancels every still-scheduled appointment for a request. Used when a clinic
+	// cancels the request, so donors aren't left with a booking for a dead request;
+	// cancelling frees the slot (it leaves the status='scheduled' partial index).
+	CancelScheduledAppointmentsForRequest(ctx context.Context, requestID int64) error
 	// Explicit SQL for the append-only activity log (FR-13). actor_user_id is null for
 	// system actions (e.g. the matching worker); entity_type/entity_id point at the
 	// affected row; metadata carries action-specific detail as JSONB.

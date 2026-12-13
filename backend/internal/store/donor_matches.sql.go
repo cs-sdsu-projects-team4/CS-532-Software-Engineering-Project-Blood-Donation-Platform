@@ -84,6 +84,9 @@ FROM donor_matches dm
 JOIN blood_requests r ON r.id = dm.request_id
 JOIN clinics c ON c.id = r.clinic_id
 WHERE dm.donor_user_id = $1
+    -- Hide matches whose request is no longer live, so a cancelled (or expired)
+    -- request disappears from the donor's list.
+    AND r.status NOT IN ('cancelled', 'expired')
 ORDER BY dm.notified_at DESC
 LIMIT $3 OFFSET $2
 `
