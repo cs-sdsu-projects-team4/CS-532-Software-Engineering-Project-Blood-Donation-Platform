@@ -23,7 +23,8 @@
         {
           "locationWhenInUsePermission": "Allow Blood Donation to use your location to find nearby clinics. Your location stays private and is never displayed."
         }
-      ]
+      ],
+      "./plugins/withXcode27.cjs"
     ]
   }
 }
