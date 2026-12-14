@@ -1,0 +1,71 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+
+    defaults:
+      run:
+        working-directory: mobile
+
+    env:
+      CI: true
+      EXPO_PUBLIC_API_BASE_URL: https://blood-donation-api-486w.onrender.com/api
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configure Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app
+          xcodebuild -version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure build compatibility
+        run: |
+          node -e 'const fs=require("fs"); const a=require("./app.json"); a.expo.plugins=a.expo.plugins.filter(p=>p!=="./plugins/withXcode27.cjs"); fs.writeFileSync("app.json",JSON.stringify(a,null,2))'
+
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Compile iOS release
+        run: |
+          xcodebuild \
+            -workspace ios/BloodDonationPlatform.xcworkspace \
+            -scheme BloodDonationPlatform \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/ios-build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP"/ios-build/Build/Products/Release-iphoneos/*.app "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry BloodDonationPlatform.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BloodDonationPlatform-iOS
+          path: ${{ runner.temp }}/ipa/BloodDonationPlatform.ipa
+          if-no-files-found: error
