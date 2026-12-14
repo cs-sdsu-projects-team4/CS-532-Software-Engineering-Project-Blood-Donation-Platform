@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Blood Donation",
+    "name": "Blood Donation Platform",
     "slug": "blood-donation-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,7 +11,11 @@
     },
     "android": {
       "package": "org.blooddonation.donor",
-      "usesCleartextTraffic": true
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#141414"
+      }
     },
     "plugins": [
       "expo-secure-store",
@@ -23,7 +27,9 @@
         {
           "locationWhenInUsePermission": "Allow Blood Donation to use your location to find nearby clinics. Your location stays private and is never displayed."
         }
-      ]
-    ]
+      ],
+      "./plugins/withXcode27.cjs"
+    ],
+    "icon": "./assets/icon.png"
   }
 }
