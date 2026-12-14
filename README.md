@@ -115,4 +115,4 @@ hospital, or blood-bank systems. It is a course prototype, not a certified produ
 
 Coursework for CS 532. Not licensed for production or clinical use.
 
-Project contributor: [nshengelaia](https://github.com/nshengelaia)
+**Project contributor:** [nshengelaia](https://github.com/nshengelaia)
