@@ -5,7 +5,7 @@ React Native mobile app; clinic and administrative staff use a web dashboard. Bo
 single Go REST API backed by PostgreSQL + PostGIS.
 
 > **Course:** CS 532 Software Engineering · Fall 2026
-> **Team:** Davit Sibashvili, Nino Sengelaia, Rafik Papoyan, Arshak Abajyan, Beka Kutsurua
+> **Team:** Davit Sibashvili, Nino Sengelaia, Rafik Papoyan, Arshak Abajyan, Beka Kutsurua.
 
 The application coordinates outreach, donor responses, and appointment scheduling. Identity
 verification, medical screening, testing, collection, and the final donation-eligibility decision
