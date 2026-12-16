@@ -27,4 +27,16 @@ export default tseslint.config(
       "react-refresh/only-export-components": "off",
     },
   },
+  {
+    // Test files and test tooling are not part of the Vite fast-refresh surface,
+    // so the render helper may export a provider wrapper alongside helpers.
+    files: [
+      "**/*.{test,spec}.{ts,tsx}",
+      "src/test/**/*.{ts,tsx}",
+      "e2e/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "react-refresh/only-export-components": "off",
+    },
+  },
 );
