@@ -17,11 +17,16 @@ dist/
 .vite/
 *.log
 
-# --- Flutter / mobile (added later) ---
-mobile/.dart_tool/
-mobile/build/
-mobile/.flutter-plugins
-mobile/.flutter-plugins-dependencies
+# --- React Native / Expo mobile ---
+mobile/.expo/
+mobile/android/
+mobile/ios/
+
+# --- Test artifacts ---
+coverage/
+web/playwright-report/
+web/test-results/
+web/blob-report/
 
 # --- Editor / OS ---
 .DS_Store
